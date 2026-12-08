@@ -67,7 +67,9 @@ function pick() {
 }
 function current() {
   const b = pick();
-  return b ? Object.assign({ tabId: b.id }, b.o.s) : NONE;
+  return b
+    ? Object.assign({ tabId: b.id }, b.o.s, { fav: isFav(b.o.s.id) })
+    : NONE;
 }
 
 let toolbarKey = "";
@@ -120,12 +122,21 @@ chrome.runtime.onConnect.addListener(async (port) => {
   try {
     port.postMessage({ type: "state", s: current() });
   } catch (e) {}
+  sendLib(port);
 });
 
 async function handleCmd(m) {
+  if (m.cmd === "open") {
+    openTrack(m.url);
+    return;
+  }
   if (!sources.size) await resync();
   const b = pick();
   if (!b) return;
+  if (m.cmd === "fav") {
+    toggleFav(b.o.s);
+    return;
+  }
   if (m.cmd === "focus") {
     chrome.tabs
       .update(b.id, { active: true })
@@ -153,8 +164,10 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       sender.tab.id === held.tabId &&
       m.s.state === "playing" &&
       Date.now() - held.ts > 1500
-    )
+    ) {
       setHeld(null);
+    }
+    if (m.s.state === "playing") trackHistory(m.s);
     broadcast();
   } else if (m.type === "beat" && sender.tab) {
     const b = pick();
@@ -169,6 +182,8 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
     }
   } else if (m.type === "cmd") {
     handleCmd(m);
+  } else if (m.type === "lib") {
+    libOp(m);
   } else if (m.type === "getUI") {
     loadUI()
       .then(sendResponse)
@@ -206,6 +221,7 @@ const SHORTCUTS = {
   prev: () => ({ cmd: "prev" }),
   shuffle: () => ({ cmd: "shuffle" }),
   repeat: () => ({ cmd: "repeat" }),
+  fav: () => ({ cmd: "fav" }),
   mute: () => {
     const s = current();
     if (s.none) return null;
@@ -296,3 +312,109 @@ chrome.tabs.onRemoved.addListener(async (id) => {
   if (held && held.tabId === id) setHeld(null);
   evaluate();
 });
+
+/* ===== Lịch sử + bài yêu thích (lưu cục bộ trong chrome.storage.local) ===== */
+const HISTORY_MAX = 100;
+const FAVS_MAX = 500;
+const YT_HOSTS = new Set(["www.youtube.com", "music.youtube.com"]);
+const lib = { favs: [], history: [] };
+const libReady = chrome.storage.local
+  .get(["favs", "history"])
+  .then((r) => {
+    lib.favs = r.favs || [];
+    lib.history = r.history || [];
+    broadcast(); // trạng thái nay đã biết bài nào được yêu thích
+  })
+  .catch(() => {});
+let libChain = libReady;
+let lastLoggedId = "";
+
+function isFav(id) {
+  return !!id && lib.favs.some((f) => f.id === id);
+}
+
+async function sendLib(p) {
+  await libReady;
+  const msg = { type: "lib", favs: lib.favs, history: lib.history };
+  for (const t of p ? [p] : [...ports]) {
+    try {
+      t.postMessage(msg);
+    } catch (e) {
+      ports.delete(t);
+    }
+  }
+}
+
+// Mọi thay đổi xếp hàng qua một chuỗi promise để không ghi chồng lên nhau
+function mutateLib(fn) {
+  libChain = libChain
+    .then(async () => {
+      if (fn(lib) === false) return;
+      await chrome.storage.local.set({
+        favs: lib.favs,
+        history: lib.history,
+      });
+      sendLib();
+      broadcast();
+    })
+    .catch(() => {});
+}
+
+const entry = (s) => ({
+  id: s.id,
+  title: s.title || s.id,
+  url: s.url,
+  ts: Date.now(),
+});
+
+// Chỉ ghi khi đã nghe >= 5 giây: bài bấm qua nhanh không vào lịch sử,
+// và lúc đó tiêu đề của YouTube đã kịp cập nhật theo bài mới
+function trackHistory(s) {
+  if (!s.id || !s.url || s.state !== "playing" || s.cur < 5) return;
+  if (s.id === lastLoggedId) return;
+  lastLoggedId = s.id;
+  mutateLib((l) => {
+    l.history = [entry(s), ...l.history.filter((h) => h.id !== s.id)].slice(
+      0,
+      HISTORY_MAX,
+    );
+  });
+}
+
+function toggleFav(s) {
+  if (!s.id || !s.url) return;
+  mutateLib((l) => {
+    if (l.favs.some((f) => f.id === s.id))
+      l.favs = l.favs.filter((f) => f.id !== s.id);
+    else l.favs = [entry(s), ...l.favs].slice(0, FAVS_MAX);
+  });
+}
+
+function libOp(m) {
+  if (m.list !== "favs" && m.list !== "history") return;
+  mutateLib((l) => {
+    if (m.op === "remove") l[m.list] = l[m.list].filter((x) => x.id !== m.id);
+    else if (m.op === "clear" && m.list === "history") l.history = [];
+    else return false;
+  });
+}
+
+// Mở bài trong chính tab đang nghe nhạc (không đẻ thêm tab); chưa có thì mở tab mới
+async function openTrack(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch (e) {
+    return;
+  }
+  if (u.protocol !== "https:" || !YT_HOSTS.has(u.hostname)) return;
+  if (!sources.size) await resync();
+  const b = pick();
+  if (b) {
+    try {
+      await chrome.tabs.update(b.id, { url: u.href });
+      return;
+    } catch (e) {}
+  }
+  chrome.tabs.create({ url: u.href });
+}

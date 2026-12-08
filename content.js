@@ -61,6 +61,8 @@
   const HINT =
     "Open a YouTube video in any tab and the cat will listen along with you!";
   let port = null;
+  let libData = { favs: [], history: [] }; // danh sách yêu thích + lịch sử do background gửi sang
+  let libRender = () => {};
 
   function connect() {
     if (port || !chrome.runtime || !chrome.runtime.id) return; // đã có kết nối thì thôi
@@ -70,6 +72,10 @@
       p.onMessage.addListener((m) => {
         if (m.type === "state") applyState(m.s);
         else if (m.type === "beat") onBeat();
+        else if (m.type === "lib") {
+          libData = { favs: m.favs || [], history: m.history || [] };
+          libRender();
+        }
       });
       p.onDisconnect.addListener(() => {
         if (port === p) {
@@ -147,6 +153,8 @@
     // $('muteBtn').textContent = (S.muted || S.vol === 0) ? '🔇' : '🔊';
     setMuteIcon(S.muted || S.vol === 0);
     $("repeatBtn").classList.toggle("on", !S.none && !!S.loop);
+    $("favBtn").classList.toggle("on", !S.none && !!S.fav);
+    $("favBtn").setAttribute("aria-pressed", String(!S.none && !!S.fav));
 
     if (S.none) showAlert(HINT);
     else hideAlert();
@@ -742,8 +750,83 @@
       }
       send(cmd);
     };
-    ["prev", "next", "shuffle", "repeat"].forEach((c) =>
+    ["prev", "next", "shuffle", "repeat", "fav"].forEach((c) =>
       $(c + "Btn").addEventListener("click", remote(c)),
+    );
+
+    /* ===== Thư viện: bài yêu thích + lịch sử ===== */
+    let libTab = "favs";
+    const libEl = $("library");
+    const libMsg = (msg) => {
+      try {
+        chrome.runtime
+          .sendMessage(Object.assign({ type: "lib" }, msg))
+          .catch(() => {});
+      } catch (e) {}
+    };
+    function renderLib() {
+      if (libEl.classList.contains("hidden")) return;
+      const list = $("libList");
+      const items = libData[libTab] || [];
+      list.textContent = "";
+      $("tabFavs").classList.toggle("on", libTab === "favs");
+      $("tabHist").classList.toggle("on", libTab === "history");
+      $("clearHist").classList.toggle(
+        "hidden",
+        libTab !== "history" || !items.length,
+      );
+      if (!items.length) {
+        const li = document.createElement("li");
+        li.className = "lib-empty";
+        li.textContent =
+          libTab === "favs"
+            ? "Tap the heart while a track is playing to save it here."
+            : "Tracks you listen to will show up here.";
+        list.appendChild(li);
+        return;
+      }
+      for (const it of items) {
+        const li = document.createElement("li");
+        const t = document.createElement("button");
+        t.className = "lib-title";
+        t.textContent = it.title || it.id; // textContent: tiêu đề đến từ trang web, không được chèn như HTML
+        t.title = it.title || it.url;
+        t.addEventListener("click", () => {
+          registerUserActivity();
+          send("open", { url: it.url });
+        });
+        const x = document.createElement("button");
+        x.className = "ibtn lib-x";
+        x.textContent = "✕";
+        x.setAttribute("aria-label", "Remove");
+        x.addEventListener("click", () =>
+          libMsg({ op: "remove", list: libTab, id: it.id }),
+        );
+        li.append(t, x);
+        list.appendChild(li);
+      }
+    }
+    libRender = renderLib;
+    function setLib(open) {
+      libEl.classList.toggle("hidden", !open);
+      $("libBtn").classList.toggle("on", open);
+      $("libBtn").setAttribute("aria-expanded", String(open));
+      renderLib();
+      clamp(); // khung cao thêm thì đẩy lên nếu tràn đáy màn hình
+    }
+    $("libBtn").addEventListener("click", () =>
+      setLib(libEl.classList.contains("hidden")),
+    );
+    $("tabFavs").addEventListener("click", () => {
+      libTab = "favs";
+      renderLib();
+    });
+    $("tabHist").addEventListener("click", () => {
+      libTab = "history";
+      renderLib();
+    });
+    $("clearHist").addEventListener("click", () =>
+      libMsg({ op: "clear", list: "history" }),
     );
 
     $("seekSlider").addEventListener("input", (e) =>
@@ -927,6 +1010,10 @@
       vol: bridge ? bridge.vol : Math.round(v.volume * 100),
       muted: bridge ? bridge.muted : v.muted,
       loop: v.loop,
+      id: new URLSearchParams(location.search).get("v") || "",
+      url: /[?&]v=/.test(location.search)
+        ? location.origin + "/watch?v=" + new URLSearchParams(location.search).get("v")
+        : "",
     };
     const key = [
       state,
