@@ -147,6 +147,14 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
   if (m.type === "report" && sender.tab) {
     if (m.s.state === "none") sources.delete(sender.tab.id);
     else sources.set(sender.tab.id, { s: m.s, ts: Date.now() });
+    // Người dùng tự bấm phát lại trong lúc đang bị tự dừng: tôn trọng, không tự phát lại nữa
+    if (
+      held &&
+      sender.tab.id === held.tabId &&
+      m.s.state === "playing" &&
+      Date.now() - held.ts > 1500
+    )
+      setHeld(null);
     broadcast();
   } else if (m.type === "beat" && sender.tab) {
     const b = pick();
@@ -210,10 +218,81 @@ chrome.commands.onCommand.addListener(async (name) => {
     toggleHidden();
     return;
   }
+  if (name === "toggle-autopause") {
+    const { autoPause = true } = await chrome.storage.local.get("autoPause");
+    chrome.storage.local.set({ autoPause: !autoPause });
+    return;
+  }
   const build = SHORTCUTS[name];
   if (!build) return;
   // Service worker vừa thức dậy thì chưa biết tab nào đang phát: hỏi lại trước khi quyết định
   if (!sources.size) await resync();
   const m = build();
   if (m) handleCmd(m);
+});
+
+/* ===== Tự dừng nhạc khi tab khác phát tiếng, hết tiếng thì phát lại =====
+   "held" = tab nhạc do CHÍNH extension này dừng. Chỉ những tab ta dừng mới được tự phát lại,
+   nhạc bạn tự dừng thì để yên. Lưu trong storage.session vì service worker có thể bị tắt giữa chừng. */
+const RESUME_DELAY = 1500; // chờ tab kia im hẳn rồi mới phát lại, tránh giật khi có khoảng lặng ngắn
+let held = null; // { tabId, ts }
+let resumeTimer = null;
+const heldReady = chrome.storage.session
+  .get("held")
+  .then((r) => {
+    held = r.held || null;
+  })
+  .catch(() => {});
+
+function setHeld(h) {
+  held = h;
+  return (
+    h
+      ? chrome.storage.session.set({ held: h })
+      : chrome.storage.session.remove("held")
+  ).catch(() => {});
+}
+
+function ctl(tabId, cmd) {
+  chrome.tabs.sendMessage(tabId, { type: "ctl", cmd }).catch(() => {});
+}
+
+// Tab đang phát tiếng mà không phải tab YouTube đã báo cho mình (tức không phải nguồn nhạc)
+async function otherAudible() {
+  const tabs = await chrome.tabs.query({ audible: true });
+  return tabs.filter((t) => !sources.has(t.id));
+}
+
+async function evaluate() {
+  await heldReady;
+  clearTimeout(resumeTimer);
+  const { autoPause = true } = await chrome.storage.local.get("autoPause");
+  if (!autoPause) return;
+  if (!sources.size) await resync();
+
+  if ((await otherAudible()).length) {
+    if (held) return; // đã dừng rồi
+    const b = pick();
+    if (b && b.o.s.state === "playing") {
+      await setHeld({ tabId: b.id, ts: Date.now() });
+      ctl(b.id, "pause");
+    }
+  } else if (held) {
+    resumeTimer = setTimeout(async () => {
+      if ((await otherAudible()).length || !held) return; // lại có tiếng, hoặc người dùng đã tự phát
+      const { tabId } = held;
+      await setHeld(null);
+      ctl(tabId, "play");
+    }, RESUME_DELAY);
+  }
+}
+
+// tab.audible không cần quyền "tabs"
+chrome.tabs.onUpdated.addListener((id, change) => {
+  if ("audible" in change) evaluate();
+});
+chrome.tabs.onRemoved.addListener(async (id) => {
+  await heldReady;
+  if (held && held.tabId === id) setHeld(null);
+  evaluate();
 });

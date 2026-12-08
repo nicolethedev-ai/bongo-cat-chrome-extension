@@ -827,6 +827,22 @@
     } catch (e) {}
   };
 
+  // Âm lượng lấy từ player của YouTube (yt-bridge.js). Chưa có bridge thì dùng video.volume.
+  let bridge = null; // { vol, muted } hoặc null
+  const askBridge = (op, value) =>
+    window.postMessage({ tag: "pongo:req", op, value }, "*");
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (e.source !== window || !d || d.tag !== "pongo:res") return;
+    if (d.vol == null) {
+      bridge = null;
+      return;
+    }
+    const changed = !bridge || bridge.vol !== d.vol || bridge.muted !== d.muted;
+    bridge = { vol: d.vol, muted: d.muted };
+    if (changed) report(true);
+  });
+
   // Selector các nút của YouTube / YouTube Music. YouTube đổi giao diện thì chỉ cần sửa ở đây.
   const SEL = {
     next: [".next-button.ytmusic-player-bar", ".ytp-next-button"],
@@ -882,8 +898,8 @@
       title: title(),
       cur: v.currentTime || 0,
       dur: isFinite(v.duration) ? v.duration : 0,
-      vol: Math.round(v.volume * 100),
-      muted: v.muted,
+      vol: bridge ? bridge.vol : Math.round(v.volume * 100),
+      muted: bridge ? bridge.muted : v.muted,
       loop: v.loop,
     };
     const key = [
@@ -914,6 +930,7 @@
       if (video) {
         EVENTS.forEach((e) => video.addEventListener(e, onEvt));
         video.addEventListener("timeupdate", onTime);
+        askBridge("get");
         report(true);
       } else if (hadVideo) send({ type: "report", s: { state: "none" } });
       hadVideo = !!video;
@@ -940,11 +957,16 @@
         v.currentTime = m.time;
         break;
       case "volume":
-        v.volume = Math.min(1, Math.max(0, m.value / 100));
-        v.muted = false;
+        if (bridge)
+          askBridge("volume", Math.round(Math.min(100, Math.max(0, m.value))));
+        else {
+          v.volume = Math.min(1, Math.max(0, m.value / 100));
+          v.muted = false;
+        }
         break;
       case "mute":
-        v.muted = !!m.value;
+        if (bridge) askBridge("mute", !!m.value);
+        else v.muted = !!m.value;
         break;
       case "next":
         clickFirst(SEL.next);

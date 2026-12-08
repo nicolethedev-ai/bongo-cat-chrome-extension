@@ -22,23 +22,37 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://www.youtube.com/*", "*://music.youtube.com/*"],
+      "js": ["yt-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
     }
   ],
   "commands": {
     "toggle-play": {
-      "suggested_key": { "default": "Alt/Opt+Shift+P" },
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
       "description": "Play / pause"
     },
     "next": {
-      "suggested_key": { "default": "Alt/Opt+Shift+Period" },
+      "suggested_key": {
+        "default": "Alt+Shift+Period"
+      },
       "description": "Next track"
     },
     "prev": {
-      "suggested_key": { "default": "Alt/Opt+Shift+Comma" },
+      "suggested_key": {
+        "default": "Alt+Shift+Comma"
+      },
       "description": "Previous track / restart"
     },
     "toggle-cat": {
-      "suggested_key": { "default": "Alt/Opt+Shift+H" },
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
       "description": "Show / hide Bongo Cat"
     },
     "shuffle": {
@@ -49,6 +63,9 @@
     },
     "mute": {
       "description": "Mute / unmute"
+    },
+    "toggle-autopause": {
+      "description": "Turn auto-pause (when another tab plays sound) on / off"
     }
   },
   "action": {
