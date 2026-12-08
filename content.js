@@ -1,6 +1,6 @@
 (async () => {
-  if (window.top !== window.self || window.__bongoCat) return;
-  window.__bongoCat = true;
+  if (window.top !== window.self || window.__pongoCat) return;
+  window.__pongoCat = true;
 
   // HTML + CSS nằm ở widget.html / widget.css, background đọc giúp
   let ui = null;
@@ -10,19 +10,19 @@
   if (!ui || !ui.html) return;
 
   const host = document.createElement("div");
-  host.id = "bongo-cat-host";
+  host.id = "pongo-cat-host";
   host.style.cssText = "all:initial";
   const shadow = host.attachShadow({ mode: "open" });
   shadow.innerHTML =
     "<style>" +
     ui.css +
-    "\n/*# sourceURL=bongo-widget.css */</style>" +
+    "\n/*# sourceURL=pongo-widget.css */</style>" +
     ui.html;
   document.documentElement.appendChild(host);
   const $ = (id) => shadow.getElementById(id);
   // Không để phím gõ trong widget lọt ra làm kích hoạt phím tắt của trang
   ["keydown", "keyup", "keypress"].forEach((t) =>
-    $("bongo").addEventListener(t, (e) => e.stopPropagation()),
+    $("pongo").addEventListener(t, (e) => e.stopPropagation()),
   );
 
   const appState = {
@@ -65,7 +65,7 @@
   function connect() {
     if (port || !chrome.runtime || !chrome.runtime.id) return; // đã có kết nối thì thôi
     try {
-      const p = chrome.runtime.connect({ name: "bongo" });
+      const p = chrome.runtime.connect({ name: "pongo" });
       port = p;
       p.onMessage.addListener((m) => {
         if (m.type === "state") applyState(m.s);
@@ -115,7 +115,7 @@
       const fonts = await chrome.runtime.sendMessage({ type: "getFonts" });
       for (const f of fonts || []) {
         const bin = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
-        const face = new FontFace("BongoNunito", bin.buffer, {
+        const face = new FontFace("PongoNunito", bin.buffer, {
           weight: "200 1000",
           unicodeRange: f.range,
         });
@@ -155,14 +155,14 @@
       if (!was) {
         wakeUpCat();
         updateCatMoodUI();
-        startBongoAnimation();
+        startPongoAnimation();
       }
     } else if (!S.none && S.state === "buffering") {
       $("statusBadge").textContent = "...";
     } else {
       if (was) {
         appState.isMicroNapping = false;
-        stopBongoAnimation();
+        stopPongoAnimation();
       }
       updateCatMoodUI();
     }
@@ -355,8 +355,8 @@
     }
   }
 
-  function startBongoAnimation() {
-    stopBongoAnimation();
+  function startPongoAnimation() {
+    stopPongoAnimation();
     appState.beatStep = 0;
 
     // Nhịp vỗ bàn học bài luân phiên trái - phải
@@ -389,7 +389,7 @@
     }, 1150);
   }
 
-  function stopBongoAnimation() {
+  function stopPongoAnimation() {
     clearInterval(appState.beatInterval);
     clearInterval(appState.noteInterval);
     appState.beatInterval = null;
@@ -423,7 +423,7 @@
        ========================================================================== */
   const headHitbox = $("catHeadHitbox");
   const faceGroupEl = $("catFaceGroup");
-  const bongoSvgEl = $("bongoSvg");
+  const pongoSvgEl = $("pongoSvg");
 
   function handlePetMove(e) {
     registerUserActivity();
@@ -435,7 +435,7 @@
     }
 
     // Nghiêng nhẹ khuôn mặt theo vị trí con trỏ chuột trên đầu mèo
-    const rect = bongoSvgEl.getBoundingClientRect();
+    const rect = pongoSvgEl.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / rect.width - 0.5; // -0.5 đến +0.5
     const tiltDeg = Math.max(-7, Math.min(7, relX * 16));
     const shiftX = Math.max(-4, Math.min(4, relX * 8));
@@ -593,7 +593,7 @@
   }
 
   // Click trái / phải trên vùng bàn của mèo (bỏ qua nếu đang chạm trúng đầu mèo để ưu tiên xoa đầu)
-  $("bongoStage").addEventListener("pointerdown", (e) => {
+  $("pongoStage").addEventListener("pointerdown", (e) => {
     if (e.target && e.target.id === "catHeadHitbox") return;
     const rect = e.currentTarget.getBoundingClientRect();
     const isLeft = e.clientX - rect.left < rect.width / 2;
@@ -636,12 +636,12 @@
    9. LỚP WIDGET NỔI: kéo thả, thu nhỏ / mở rộng, icon bong bóng, lưu vị trí
    ========================================================================== */
   (() => {
-    const root = $("bongo"),
+    const root = $("pongo"),
       dock = $("dock"),
       bubble = $("bubble"),
       card = $("card"),
       mini = $("miniPlay");
-    const KEY = "bongoCatUI"; // trong extension: đổi sang chrome.storage.local
+    const KEY = "pongoCatUI"; // trong extension: đổi sang chrome.storage.local
     let ui = { x: 24, y: 120, open: false };
     const save = () => {
       try {
@@ -766,8 +766,8 @@
       if (bubble.dataset.state !== st) bubble.dataset.state = st;
       mini.textContent = appState.isPlaying ? "❚❚" : "▶";
       bubble.title = appState.hasSource
-        ? "Bongo Cat · " + $("trackTitle").textContent
-        : "Bongo Cat — click to open, drag to moven";
+        ? "Pongo Cat · " + $("trackTitle").textContent
+        : "Pongo Cat — click to open, drag to moven";
       ["seekSlider", "volumeSlider"].forEach((id) => {
         const s = $(id);
         s.style.setProperty("--p", (s.value / s.max) * 100 + "%");
@@ -827,6 +827,22 @@
     } catch (e) {}
   };
 
+  // Âm lượng lấy từ player của YouTube (yt-bridge.js). Chưa có bridge thì dùng video.volume.
+  let bridge = null; // { vol, muted } hoặc null
+  const askBridge = (op, value) =>
+    window.postMessage({ tag: "pongo:req", op, value }, "*");
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (e.source !== window || !d || d.tag !== "pongo:res") return;
+    if (d.vol == null) {
+      bridge = null;
+      return;
+    }
+    const changed = !bridge || bridge.vol !== d.vol || bridge.muted !== d.muted;
+    bridge = { vol: d.vol, muted: d.muted };
+    if (changed) report(true);
+  });
+
   // Selector các nút của YouTube / YouTube Music. YouTube đổi giao diện thì chỉ cần sửa ở đây.
   const SEL = {
     next: [".next-button.ytmusic-player-bar", ".ytp-next-button"],
@@ -840,6 +856,32 @@
         el.click();
         return true;
       } // chỉ bấm nút đang hiện
+    }
+    return false;
+  }
+
+  // Không có nút next (video không nằm trong playlist): mở video đề xuất đầu tiên
+  function clickRelated() {
+    const cur = new URLSearchParams(location.search).get("v");
+    const roots = [
+      "ytd-watch-next-secondary-results-renderer",
+      "#related",
+      "#secondary",
+    ];
+    for (const q of roots) {
+      const root = document.querySelector(q);
+      if (!root) continue;
+      const a = [...root.querySelectorAll('a[href^="/watch"]')].find((el) => {
+        if (!el.getClientRects().length) return false; // bỏ link đang ẩn
+        const id = new URLSearchParams(
+          el.getAttribute("href").split("?")[1],
+        ).get("v");
+        return id && id !== cur;
+      });
+      if (a) {
+        a.click();
+        return true;
+      }
     }
     return false;
   }
@@ -882,8 +924,8 @@
       title: title(),
       cur: v.currentTime || 0,
       dur: isFinite(v.duration) ? v.duration : 0,
-      vol: Math.round(v.volume * 100),
-      muted: v.muted,
+      vol: bridge ? bridge.vol : Math.round(v.volume * 100),
+      muted: bridge ? bridge.muted : v.muted,
       loop: v.loop,
     };
     const key = [
@@ -914,6 +956,7 @@
       if (video) {
         EVENTS.forEach((e) => video.addEventListener(e, onEvt));
         video.addEventListener("timeupdate", onTime);
+        askBridge("get");
         report(true);
       } else if (hadVideo) send({ type: "report", s: { state: "none" } });
       hadVideo = !!video;
@@ -940,14 +983,20 @@
         v.currentTime = m.time;
         break;
       case "volume":
-        v.volume = Math.min(1, Math.max(0, m.value / 100));
-        v.muted = false;
+        if (bridge)
+          askBridge("volume", Math.round(Math.min(100, Math.max(0, m.value))));
+        else {
+          v.volume = Math.min(1, Math.max(0, m.value / 100));
+          v.muted = false;
+        }
         break;
       case "mute":
-        v.muted = !!m.value;
+        if (bridge) askBridge("mute", !!m.value);
+        else v.muted = !!m.value;
         break;
       case "next":
-        clickFirst(SEL.next);
+        if (!clickFirst(SEL.next) && !clickRelated())
+          console.warn("[Pongo] Next button and related video not found.");
         break;
       case "prev":
         if (v.currentTime > 3 || !clickFirst(SEL.prev)) v.currentTime = 0;
@@ -959,7 +1008,7 @@
       case "shuffle":
         if (!clickFirst(SEL.shuffle))
           console.warn(
-            "[Bongo Cat] Shuffle button not found. Add its selector to SEL.shuffle.",
+            "[Pongo Cat] Shuffle button not found. Add its selector to SEL.shuffle.",
           );
         break;
     }

@@ -106,28 +106,28 @@
 .hidden {
     display: none !important;
 }
-#bongo {
-    font-family: "BongoNunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+#pongo {
+    font-family: "PongoNunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
     position: fixed;
     left: 24px;
     top: 120px;
     z-index: 2147483000;
     color: var(--ink);
 }
-#bongo * {
+#pongo * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
 }
-#bongo input[type="text"] {
+#pongo input[type="text"] {
     user-select: text;
     -webkit-user-select: text;
 }
-#bongo.snap {
+#pongo.snap {
     transition: left 0.24s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-#bongo.dragging .bubble,
-#bongo.dragging .bar {
+#pongo.dragging .bubble,
+#pongo.dragging .bar {
     cursor: grabbing;
 }
 .dock {
@@ -297,7 +297,7 @@
     border-radius: 50%;
     background: var(--soft);
     font:
-        900 16px/1 "BongoNunito",
+        900 16px/1 "PongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -327,7 +327,7 @@
     border-radius: 12px;
     padding: 8px 10px;
     font:
-        700 12px "BongoNunito",
+        700 12px "PongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -343,7 +343,7 @@
     background: var(--pink);
     border-radius: 12px;
     font:
-        900 12px "BongoNunito",
+        900 12px "PongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -361,7 +361,7 @@
     transform: translateY(2px);
     box-shadow: 0 1px 0 var(--ink);
 }
-#bongoStage {
+#pongoStage {
     position: relative;
     overflow: hidden;
     border: 2.5px solid var(--ink);

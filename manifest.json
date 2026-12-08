@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Bongo Cat Music",
+  "name": "Pongo Cat Music",
   "version": "1.1.0",
-  "description": "A floating Bongo Cat on every page that listens to the YouTube video you're playing.",
+  "description": "A floating Pongo Cat on every page that listens to the YouTube video you're playing.",
   "permissions": [
     "storage"
   ],
@@ -22,10 +22,54 @@
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://www.youtube.com/*", "*://music.youtube.com/*"],
+      "js": ["yt-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
     }
   ],
+  "commands": {
+    "toggle-play": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Play / pause"
+    },
+    "next": {
+      "suggested_key": {
+        "default": "Alt+Shift+Period"
+      },
+      "description": "Next track"
+    },
+    "prev": {
+      "suggested_key": {
+        "default": "Alt+Shift+Comma"
+      },
+      "description": "Previous track / restart"
+    },
+    "toggle-cat": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "Show / hide Bongo Cat"
+    },
+    "shuffle": {
+      "description": "Toggle shuffle"
+    },
+    "repeat": {
+      "description": "Toggle repeat"
+    },
+    "mute": {
+      "description": "Mute / unmute"
+    },
+    "toggle-autopause": {
+      "description": "Turn auto-pause (when another tab plays sound) on / off"
+    }
+  },
   "action": {
-    "default_title": "Show / hide Bongo Cat",
+    "default_title": "Show / hide Pongo Cat",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
