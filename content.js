@@ -31,16 +31,32 @@
   let port = null;
 
   function connect() {
-    if (!chrome.runtime || !chrome.runtime.id) return;
+    if (port || !chrome.runtime || !chrome.runtime.id) return;  // đã có kết nối thì thôi
     try {
-      port = chrome.runtime.connect({ name: 'bongo' });
-      port.onMessage.addListener((m) => {
+      const p = chrome.runtime.connect({ name: 'bongo' });
+      port = p;
+      p.onMessage.addListener((m) => {
         if (m.type === 'state') applyState(m.s);
         else if (m.type === 'beat') onBeat();
       });
-      port.onDisconnect.addListener(() => { port = null; setTimeout(connect, 1500); });
+      p.onDisconnect.addListener(() => {
+        if (port === p) { port = null; setTimeout(connect, 1500); }
+      });
     } catch (e) {}
   }
+
+  // Quay lại tab: nối lại với background để lấy ngay trạng thái nhạc mới nhất
+  let lastSync = 0;
+  function syncNow() {
+    const now = Date.now();
+    if (now - lastSync < 500) return;   // visibilitychange và focus thường bắn gần nhau
+    lastSync = now;
+    if (port) { try { port.disconnect(); } catch (e) {} port = null; }
+    connect();
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
+  window.addEventListener('focus', syncNow);
+  
   function send(cmd, extra) {
     try { chrome.runtime.sendMessage(Object.assign({ type: 'cmd', cmd }, extra || {})).catch(() => {}); } catch (e) {}
   }
