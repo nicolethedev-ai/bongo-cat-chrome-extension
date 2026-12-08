@@ -24,6 +24,33 @@
       "run_at": "document_idle"
     }
   ],
+  "commands": {
+    "toggle-play": {
+      "suggested_key": { "default": "Alt/Opt+Shift+P" },
+      "description": "Play / pause"
+    },
+    "next": {
+      "suggested_key": { "default": "Alt/Opt+Shift+Period" },
+      "description": "Next track"
+    },
+    "prev": {
+      "suggested_key": { "default": "Alt/Opt+Shift+Comma" },
+      "description": "Previous track / restart"
+    },
+    "toggle-cat": {
+      "suggested_key": { "default": "Alt/Opt+Shift+H" },
+      "description": "Show / hide Bongo Cat"
+    },
+    "shuffle": {
+      "description": "Toggle shuffle"
+    },
+    "repeat": {
+      "description": "Toggle repeat"
+    },
+    "mute": {
+      "description": "Mute / unmute"
+    }
+  },
   "action": {
     "default_title": "Show / hide Bongo Cat",
     "default_icon": {

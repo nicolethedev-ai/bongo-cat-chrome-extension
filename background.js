@@ -178,8 +178,42 @@ chrome.tabs.onRemoved.addListener((id) => {
   if (sources.delete(id)) broadcast();
 });
 
-// Nhấn icon trên thanh công cụ = ẩn / hiện mèo ở mọi tab
-chrome.action.onClicked.addListener(async () => {
+async function toggleHidden() {
   const { hidden = false } = await chrome.storage.local.get("hidden");
   chrome.storage.local.set({ hidden: !hidden });
+}
+
+// Nhấn icon trên thanh công cụ = ẩn / hiện mèo ở mọi tab
+chrome.action.onClicked.addListener(toggleHidden);
+
+// Phím tắt toàn trình duyệt (khai báo trong manifest "commands").
+// Mỗi phím quy về cùng một lệnh mà nút trên khung mèo gửi, nên đi chung đường handleCmd.
+const SHORTCUTS = {
+  "toggle-play": () => {
+    const s = current();
+    if (s.none) return null;
+    return { cmd: s.state === "playing" ? "pause" : "play" };
+  },
+  next: () => ({ cmd: "next" }),
+  prev: () => ({ cmd: "prev" }),
+  shuffle: () => ({ cmd: "shuffle" }),
+  repeat: () => ({ cmd: "repeat" }),
+  mute: () => {
+    const s = current();
+    if (s.none) return null;
+    return { cmd: "mute", value: !s.muted };
+  },
+};
+
+chrome.commands.onCommand.addListener(async (name) => {
+  if (name === "toggle-cat") {
+    toggleHidden();
+    return;
+  }
+  const build = SHORTCUTS[name];
+  if (!build) return;
+  // Service worker vừa thức dậy thì chưa biết tab nào đang phát: hỏi lại trước khi quyết định
+  if (!sources.size) await resync();
+  const m = build();
+  if (m) handleCmd(m);
 });
