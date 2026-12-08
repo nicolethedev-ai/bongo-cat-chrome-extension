@@ -1,0 +1,75 @@
+// Service worker: gom trạng thái từ các tab YouTube / YouTube Music, phát cho mọi widget, chuyển lệnh về đúng tab
+const ports = new Set();
+const sources = new Map(); // tabId -> { s: trạng thái, ts: lần báo gần nhất }
+const NONE = { state: 'idle', none: true, title: '', cur: 0, dur: 0, vol: 80, muted: false };
+
+// Ưu tiên tab đang phát; nếu không có thì tab vừa báo gần nhất
+function pick() {
+  let best = null;
+  for (const [id, o] of sources) {
+    const score = (o.s.state === 'playing' ? 1e15 : 0) + o.ts;
+    if (!best || score > best.score) best = { id, o, score };
+  }
+  return best;
+}
+function current() {
+  const b = pick();
+  return b ? Object.assign({ tabId: b.id }, b.o.s) : NONE;
+}
+function broadcast() {
+  const s = current();
+  ports.forEach((p) => { try { p.postMessage({ type: 'state', s }); } catch (e) { ports.delete(p); } });
+}
+
+// Service worker có thể bị Chrome tắt khi rảnh: hỏi lại các tab YouTube để dựng lại trạng thái
+async function resync() {
+  try {
+    const tabs = await chrome.tabs.query({ url: ['*://www.youtube.com/*', '*://music.youtube.com/*'] });
+    await Promise.all(tabs.map((t) => chrome.tabs.sendMessage(t.id, { type: 'resync' }).catch(() => {})));
+    await new Promise((r) => setTimeout(r, 250));
+  } catch (e) {}
+}
+
+chrome.runtime.onConnect.addListener(async (port) => {
+  if (port.name !== 'bongo') return;
+  ports.add(port);
+  port.onDisconnect.addListener(() => ports.delete(port));
+  if (!sources.size) await resync();
+  try { port.postMessage({ type: 'state', s: current() }); } catch (e) {}
+});
+
+async function handleCmd(m) {
+  if (!sources.size) await resync();
+  const b = pick();
+  if (!b) return;
+  if (m.cmd === 'focus') {
+    chrome.tabs.update(b.id, { active: true })
+      .then((t) => chrome.windows.update(t.windowId, { focused: true }))
+      .catch(() => {});
+    return;
+  }
+  chrome.tabs.sendMessage(b.id, { type: 'ctl', cmd: m.cmd, time: m.time, value: m.value }).catch(() => {});
+}
+
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (m.type === 'report' && sender.tab) {
+    if (m.s.state === 'none') sources.delete(sender.tab.id);
+    else sources.set(sender.tab.id, { s: m.s, ts: Date.now() });
+    broadcast();
+  } else if (m.type === 'beat' && sender.tab) {
+    const b = pick();
+    if (b && b.id === sender.tab.id) {
+      ports.forEach((p) => { try { p.postMessage({ type: 'beat' }); } catch (e) { ports.delete(p); } });
+    }
+  } else if (m.type === 'cmd') {
+    handleCmd(m);
+  }
+});
+
+chrome.tabs.onRemoved.addListener((id) => { if (sources.delete(id)) broadcast(); });
+
+// Nhấn icon trên thanh công cụ = ẩn / hiện mèo ở mọi tab
+chrome.action.onClicked.addListener(async () => {
+  const { hidden = false } = await chrome.storage.local.get('hidden');
+  chrome.storage.local.set({ hidden: !hidden });
+});
