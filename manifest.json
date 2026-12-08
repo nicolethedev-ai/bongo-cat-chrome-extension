@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bongo Cat Music",
   "version": "1.1.0",
-  "description": "Chú mèo Bongo Cat nổi trên mọi trang, nghe nhạc cùng video YouTube đang phát.",
+  "description": "A floating Bongo Cat on every page that listens to the YouTube video you're playing.",
   "permissions": [
     "storage"
   ],
@@ -25,7 +25,7 @@
     }
   ],
   "action": {
-    "default_title": "Ẩn / hiện mèo Bongo",
+    "default_title": "Show / hide Bongo Cat",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

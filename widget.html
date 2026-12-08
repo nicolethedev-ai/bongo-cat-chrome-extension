@@ -4,8 +4,8 @@
             id="bubble"
             class="bubble"
             data-state="rest"
-            aria-label="Mở Bongo Cat"
-            title="Bongo Cat — nhấn để mở, kéo để di chuyển"
+            aria-label="Open Bongo Cat"
+            title="Bongo Cat — click to open, drag to move"
         >
             <svg viewBox="0 0 60 60" aria-hidden="true">
                 <path
@@ -58,7 +58,7 @@
                 />
             </svg>
         </button>
-        <button id="miniPlay" class="mini" aria-label="Phát / Tạm dừng">
+        <button id="miniPlay" class="mini" aria-label="Play / Pause">
             ▶
         </button>
     </div>
@@ -68,25 +68,25 @@
                 ><i></i><i></i><i></i><i></i><i></i><i></i
             ></span>
             <span class="ttl">🐾 Bongo Cat</span>
-            <span id="statusBadge" class="badge cF3ECE2">Đang nghỉ ngơi</span>
+            <span id="statusBadge" class="badge cF3ECE2">Resting</span>
             <button
                 id="minBtn"
                 class="ibtn"
-                aria-label="Thu nhỏ (Esc)"
-                title="Thu nhỏ (Esc)"
+                aria-label="Minimize (Esc)"
+                title="Minimize (Esc)"
             >
                 –
             </button>
         </header>
         <section
             id="bongoStage"
-            title="Click trái / phải để vỗ bàn, rê chuột lên đầu mèo để xoa đầu"
+            title="Left / right click to tap the desk, hover over the cat's head to pet"
         >
             <div id="notesLayer"></div>
             <svg id="bongoSvg" viewBox="0 0 360 215" class="cat-svg">
-                <!-- Thân & Đầu mèo trắng mũm mĩm -->
+                <!-- Chubby white cat body & head -->
                 <g id="catCharacter" class="cat-idle">
-                    <!-- Thân trắng nối liền đầu -->
+                    <!-- White body connected to head -->
                     <path
                         d="M 102 162 C 102 122, 114 96, 122 86 L 114 48 L 148 68 C 166 63, 194 63, 212 68 L 246 48 L 238 86 C 246 96, 258 122, 258 162 Z"
                         fill="#FFFFFF"
@@ -96,11 +96,11 @@
                         stroke-linecap="round"
                     />
 
-                    <!-- Tai trong màu hồng nhạt -->
+                    <!-- Light pink inner ears -->
                     <path d="M 121 79 L 118 57 L 139 70 Z" fill="#FFC2D4" />
                     <path d="M 239 79 L 242 57 L 221 70 Z" fill="#FFC2D4" />
 
-                    <!-- Nhóm khuôn mặt lắc lư theo nhịp / nghiêng khi xoa đầu -->
+                    <!-- Face group bobbing to the beat / tilting when petted -->
                     <g
                         id="catFaceGroup"
                         style="
@@ -108,7 +108,7 @@
                             transform-origin: 180px 108px;
                         "
                     >
-                        <!-- Râu mèo 2 bên -->
+                        <!-- Cat whiskers on both sides -->
                         <g
                             stroke="#2B292D"
                             stroke-width="3.2"
@@ -120,7 +120,7 @@
                             <line x1="268" y1="115" x2="249" y2="114" />
                         </g>
 
-                        <!-- Má hồng (đậm hơn khi được xoa đầu) -->
+                        <!-- Rosy cheeks (deeper pink when petted) -->
                         <ellipse
                             id="cheekLeft"
                             cx="136"
@@ -140,13 +140,13 @@
                             opacity="0.65"
                         />
 
-                        <!-- Mắt mở tròn dễ thương -->
+                        <!-- Cute round open eyes -->
                         <g id="eyesOpen">
                             <circle cx="150" cy="102" r="5.5" fill="#2B292D" />
                             <circle cx="210" cy="102" r="5.5" fill="#2B292D" />
                         </g>
 
-                        <!-- Mắt nhắm chớp tự nhiên -->
+                        <!-- Natural blinking closed eyes -->
                         <g id="eyesBlink" class="hidden">
                             <path
                                 d="M 143 102 Q 150 107 157 102"
@@ -164,7 +164,7 @@
                             />
                         </g>
 
-                        <!-- Mắt híp vui vẻ (^ ^) khi được rê chuột xoa đầu -->
+                        <!-- Happy squinting eyes (^ ^) when petted -->
                         <g id="eyesHappy" class="hidden">
                             <path
                                 d="M 142 104 Q 150 94 158 104"
@@ -182,7 +182,7 @@
                             />
                         </g>
 
-                        <!-- Mắt lim dim ngủ gật (u u) -->
+                        <!-- Drowsy sleeping eyes (u u) -->
                         <g id="eyesSleep" class="hidden">
                             <path
                                 d="M 142 101 Q 150 110 158 101"
@@ -200,7 +200,7 @@
                             />
                         </g>
 
-                        <!-- Miệng kiểu :3 đặc trưng của Bongo Cat -->
+                        <!-- Signature Bongo Cat :3 mouth -->
                         <path
                             id="mouthClosed"
                             d="M 169 108 Q 174.5 115 180 108 Q 185.5 115 191 108"
@@ -211,7 +211,7 @@
                             stroke-linejoin="round"
                         />
 
-                        <!-- Miệng mở vui vẻ khi nhạc phát hoặc được xoa đầu -->
+                        <!-- Happy open mouth when music plays or when petted -->
                         <g id="mouthHappy" class="hidden">
                             <path
                                 d="M 169 108 Q 174.5 114 180 108 Q 185.5 114 191 108"
@@ -230,7 +230,7 @@
                         </g>
                     </g>
 
-                    <!-- Vùng tương tác xoa đầu mèo (vô hình, bao quanh đầu & tai) -->
+                    <!-- Interactive head-petting hitbox (invisible, covering head & ears) -->
                     <ellipse
                         id="catHeadHitbox"
                         cx="180"
@@ -242,14 +242,14 @@
                     />
                 </g>
 
-                <!-- Chiếc bàn kẻ chéo đặc trưng của Bongo Cat -->
+                <!-- Signature slanted Bongo Cat desk -->
                 <g id="bongoDesk">
-                    <!-- Mặt bàn trắng -->
+                    <!-- White tabletop -->
                     <polygon
                         points="-10,142 370,174 370,220 -10,220"
                         fill="#FFFFFF"
                     />
-                    <!-- Đường viền mặt bàn chéo -->
+                    <!-- Slanted tabletop border line -->
                     <line
                         x1="-10"
                         y1="142"
@@ -261,7 +261,7 @@
                     />
                 </g>
 
-                <!-- Vạch hiệu ứng vỗ tay trái (hiện khi chân trái đập xuống bàn) -->
+                <!-- Left tap impact lines (shown when left paw hits the desk) -->
                 <g
                     id="slapEffectLeft"
                     class="hidden"
@@ -274,7 +274,7 @@
                     <line x1="148" y1="149" x2="158" y2="142" />
                 </g>
 
-                <!-- Vạch hiệu ứng vỗ tay phải (hiện khi chân phải đập xuống bàn) -->
+                <!-- Right tap impact lines (shown when right paw hits the desk) -->
                 <g
                     id="slapEffectRight"
                     class="hidden"
@@ -287,7 +287,7 @@
                     <line x1="268" y1="170" x2="280" y2="170" />
                 </g>
 
-                <!-- Bàn chân trái (Trạng thái giơ lên) -->
+                <!-- Left paw (Raised state) -->
                 <g id="leftPawUp">
                     <path
                         d="M 104 146 C 96 125, 108 112, 122 114 C 135 116, 141 132, 134 150 Z"
@@ -296,7 +296,7 @@
                         stroke-width="4.2"
                         stroke-linejoin="round"
                     />
-                    <!-- Đệm chân hồng nhỏ -->
+                    <!-- Small pink paw pad -->
                     <ellipse
                         cx="118"
                         cy="126"
@@ -306,7 +306,7 @@
                     />
                 </g>
 
-                <!-- Bàn chân trái (Trạng thái vỗ xuống mặt bàn) -->
+                <!-- Left paw (Tapping down on the desk) -->
                 <g id="leftPawDown" class="hidden">
                     <path
                         d="M 98 153 C 96 141, 136 143, 138 156 C 139 165, 99 163, 98 153 Z"
@@ -317,7 +317,7 @@
                     />
                 </g>
 
-                <!-- Bàn chân phải (Trạng thái giơ lên) -->
+                <!-- Right paw (Raised state) -->
                 <g id="rightPawUp">
                     <path
                         d="M 226 158 C 219 140, 225 124, 238 122 C 252 120, 264 133, 256 156 Z"
@@ -326,7 +326,7 @@
                         stroke-width="4.2"
                         stroke-linejoin="round"
                     />
-                    <!-- Đệm chân hồng nhỏ -->
+                    <!-- Small pink paw pad -->
                     <ellipse
                         cx="242"
                         cy="134"
@@ -336,7 +336,7 @@
                     />
                 </g>
 
-                <!-- Bàn chân phải (Trạng thái vỗ xuống mặt bàn) -->
+                <!-- Right paw (Tapping down on the desk) -->
                 <g id="rightPawDown" class="hidden">
                     <path
                         d="M 222 164 C 224 151, 264 153, 262 166 C 261 175, 221 173, 222 164 Z"
@@ -351,8 +351,8 @@
         <div id="alertBox" class="alert hidden" role="status"></div>
         <section>
             <div class="meta">
-                <h2 id="trackTitle" title="Chuyển tới tab đang phát">
-                    Chưa có video nào đang phát
+                <h2 id="trackTitle" title="Switch to playing tab">
+                    No video playing
                 </h2>
                 <span id="timeLabel">00:00 / 00:00</span>
             </div>
@@ -364,7 +364,7 @@
                 max="100"
                 value="0"
                 step="0.1"
-                aria-label="Tiến trình bài hát"
+                aria-label="Track progress"
                 style="margin-top: 8px"
             />
         </section>
@@ -372,8 +372,8 @@
             <button
                 id="playPauseBtn"
                 class="btn play"
-                aria-label="Phát / Tạm dừng"
-                title="Phát / Tạm dừng"
+                aria-label="Play / Pause"
+                title="Play / Pause"
             >
                 <svg
                     id="iconPlay"
@@ -394,7 +394,7 @@
                 </svg>
             </button>
             <div class="vol">
-                <button id="muteBtn" aria-label="Tắt / Bật tiếng">🔊</button>
+                <button id="muteBtn" aria-label="Mute / Unmute">🔊</button>
                 <input
                     id="volumeSlider"
                     class="sl"
@@ -402,7 +402,7 @@
                     min="0"
                     max="100"
                     value="80"
-                    aria-label="Âm lượng"
+                    aria-label="Volume"
                 />
             </div>
         </section>

@@ -27,7 +27,7 @@
 
   /* ===== Nhận trạng thái video YouTube đang phát (qua background), gửi lệnh điều khiển ===== */
   const S = { state: 'idle', none: true, title: '', cur: 0, dur: 0, vol: 80, muted: false, t: 0 };
-  const HINT = 'Mở một video YouTube ở tab nào đó, mèo sẽ nghe cùng bạn nhé!';
+  const HINT = 'Open a YouTube video in any tab and the cat will listen along with you!';
   let port = null;
 
   function connect() {
@@ -50,7 +50,7 @@
     appState.hasSource = !S.none;
     appState.isPlaying = !S.none && S.state === 'playing';
     appState.volume = S.vol; appState.isMuted = S.muted;
-    $('trackTitle').textContent = S.none ? 'Chưa có video nào đang phát' : (S.title || 'Đang tải...');
+    $('trackTitle').textContent = S.none ? 'No video playing' : (S.title || 'Loading...');
     if (shadow.activeElement !== $('volumeSlider')) $('volumeSlider').value = S.vol;
     $('muteBtn').textContent = (S.muted || S.vol === 0) ? '🔇' : '🔊';
     if (S.none) showAlert(HINT); else hideAlert();
@@ -58,7 +58,7 @@
     if (appState.isPlaying) {
       if (!was) { wakeUpCat(); updateCatMoodUI(); startBongoAnimation(); }
     } else if (!S.none && S.state === 'buffering') {
-      $('statusBadge').textContent = 'Đang tải...';
+      $('statusBadge').textContent = '...';
     } else {
       if (was) { appState.isMicroNapping = false; stopBongoAnimation(); }
       updateCatMoodUI();
@@ -186,7 +186,7 @@
 
       // 1. Ưu tiên cao nhất: Đang được rê chuột xoa đầu
       if (appState.isPetting) {
-        statusBadge.textContent = 'Đang được xoa đầu ♥';
+        statusBadge.textContent = 'Being petted ♥';
         statusBadge.className = 'badge cFFD1DF';
 
         catChar.classList.add('cat-pet-wiggle');
@@ -203,7 +203,7 @@
 
       // 2. Trạng thái ngủ gật (treo máy khi dừng nhạc hoặc gật gù nhẹ khi nghe lâu)
       if (appState.isSleeping || appState.isMicroNapping) {
-        statusBadge.textContent = appState.isMicroNapping ? 'Hơi buồn ngủ... zZ' : 'Đang ngủ gật zZ';
+        statusBadge.textContent = appState.isMicroNapping ? 'Getting sleepy... zZ' : 'Napping zZ';
         statusBadge.className = 'badge cE8E2F0';
 
         catChar.classList.add('cat-sleeping');
@@ -219,7 +219,7 @@
 
       // 3. Trạng thái học bài / vỗ bàn theo nhịp nhạc
       if (appState.isPlaying) {
-        statusBadge.textContent = 'Đang học bài 🎶';
+        statusBadge.textContent = 'Listening 🎶';
         statusBadge.className = 'badge cFF94B2';
 
         faceGroup.style.transform = '';
@@ -229,7 +229,7 @@
         mouthHappy.classList.remove('hidden');
       } else {
         // 4. Trạng thái nghỉ ngơi tỉnh táo
-        statusBadge.textContent = 'Đang nghỉ ngơi';
+        statusBadge.textContent = 'Resting';
         statusBadge.className = 'badge cF3ECE2';
 
         catChar.classList.add('cat-idle');
@@ -572,7 +572,7 @@
     const st = sleeping ? 'sleep' : appState.isPlaying ? 'play' : 'rest';
     if (bubble.dataset.state !== st) bubble.dataset.state = st;
     mini.textContent = appState.isPlaying ? '❚❚' : '▶';
-    bubble.title = appState.hasSource ? 'Bongo Cat · ' + $('trackTitle').textContent : 'Bongo Cat — nhấn để mở, kéo để di chuyển';
+    bubble.title = appState.hasSource ? 'Bongo Cat · ' + $('trackTitle').textContent : 'Bongo Cat — click to open, drag to moven';
     ['seekSlider', 'volumeSlider'].forEach((id) => { const s = $(id); s.style.setProperty('--p', (s.value / s.max * 100) + '%'); });
   }, 250);
 
