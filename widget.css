@@ -1,0 +1,508 @@
+/* Chuyển động cơ thể khi nghỉ */
+@keyframes catIdleBreathe {
+    0%,
+    100% {
+        transform: scaleY(1);
+    }
+    50% {
+        transform: scaleY(1.015);
+    }
+}
+.cat-idle {
+    transform-origin: 180px 160px;
+    animation: catIdleBreathe 2.8s ease-in-out infinite;
+}
+
+/* Chuyển động lắc đầu nhẹ theo nhịp nhạc */
+@keyframes catHeadBob {
+    0%,
+    100% {
+        transform: rotate(-2.5deg) translateY(0px);
+    }
+    50% {
+        transform: rotate(2.5deg) translateY(2.5px);
+    }
+}
+.cat-head-bobbing {
+    transform-origin: 180px 115px;
+    animation: catHeadBob 0.68s ease-in-out infinite;
+}
+
+/* Trạng thái ngủ gật khi treo lâu */
+@keyframes catSleepNod {
+    0%,
+    100% {
+        transform: rotate(-5deg) translateY(5px);
+    }
+    50% {
+        transform: rotate(-2deg) translateY(8px);
+    }
+}
+.cat-sleeping {
+    transform-origin: 180px 135px;
+    animation: catSleepNod 3.2s ease-in-out infinite;
+}
+
+/* Tai mèo rung nhẹ khi được xoa đầu */
+@keyframes earWiggle {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    50% {
+        transform: rotate(-2.5deg);
+    }
+}
+.cat-pet-wiggle {
+    transform-origin: 180px 90px;
+    animation: earWiggle 0.45s ease-in-out infinite;
+}
+
+/* Nốt nhạc & trái tim & chữ Z bay lên nhẹ nhàng */
+@keyframes noteFloat {
+    0% {
+        transform: translateY(0) scale(0.7) rotate(-8deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-55px) scale(1.1) rotate(12deg);
+        opacity: 0;
+    }
+}
+.music-note {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 900;
+    color: var(--ink-dark);
+    animation: noteFloat 1.4s ease-out forwards;
+}
+
+.pet-heart {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 900;
+    color: #ff6b95;
+    animation: noteFloat 1.3s ease-out forwards;
+}
+
+.sleep-zzz {
+    position: absolute;
+    pointer-events: none;
+    font-weight: 900;
+    color: #7a7580;
+    animation: noteFloat 2.2s ease-out forwards;
+}
+
+:host {
+    --cream: #faf6f0;
+    --ink: #2b292d;
+    --pink: #ff94b2;
+    --pink2: #ff7aa0;
+    --soft: #f3ece2;
+}
+.hidden {
+    display: none !important;
+}
+#bongo {
+    font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+    position: fixed;
+    left: 24px;
+    top: 120px;
+    z-index: 2147483000;
+    color: var(--ink);
+}
+#bongo * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#bongo input[type="text"] {
+    user-select: text;
+    -webkit-user-select: text;
+}
+#bongo.snap {
+    transition: left 0.24s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#bongo.dragging .bubble,
+#bongo.dragging .bar {
+    cursor: grabbing;
+}
+.dock {
+    position: relative;
+    width: 60px;
+    height: 60px;
+}
+.bubble {
+    width: 60px;
+    height: 60px;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 4px 0 var(--ink);
+    padding: 0;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    touch-action: none;
+    position: relative;
+    transition: transform 0.12s;
+}
+.bubble:hover {
+    transform: translateY(-2px) scale(1.04);
+}
+.bubble svg {
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+    transform-origin: 50% 65%;
+}
+#bEyesSleep {
+    display: none;
+}
+.bubble[data-state="sleep"] #bEyesOpen {
+    display: none;
+}
+.bubble[data-state="sleep"] #bEyesSleep {
+    display: block;
+}
+.bubble[data-state="play"] svg {
+    animation: catHeadBob 0.68s ease-in-out infinite;
+}
+.bubble[data-state="play"]::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border: 2.5px solid var(--pink);
+    border-radius: 50%;
+    animation: ring 1.4s ease-out infinite;
+    pointer-events: none;
+}
+.bubble[data-state="sleep"]::before {
+    content: "z";
+    position: absolute;
+    top: -4px;
+    right: 4px;
+    font-weight: 900;
+    font-size: 14px;
+    color: #7a7580;
+    animation: noteFloat 2.2s ease-out infinite;
+    pointer-events: none;
+}
+@keyframes ring {
+    from {
+        transform: scale(0.88);
+        opacity: 0.9;
+    }
+    to {
+        transform: scale(1.18);
+        opacity: 0;
+    }
+}
+.mini {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    background: var(--pink);
+    font-size: 9px;
+    font-weight: 900;
+    padding: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 0 var(--ink);
+    color: var(--ink);
+}
+.mini:hover {
+    background: var(--pink2);
+}
+.card {
+    width: 304px;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 24px;
+    box-shadow: 0 6px 0 var(--ink);
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform-origin: top left;
+    animation: pop 0.18s ease-out;
+}
+@keyframes pop {
+    from {
+        transform: scale(0.85);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: grab;
+    touch-action: none;
+}
+.grip {
+    display: grid;
+    grid-template-columns: repeat(2, 4px);
+    gap: 3px;
+    opacity: 0.4;
+}
+.grip i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ink);
+}
+.ttl {
+    font-weight: 900;
+    font-size: 14px;
+    flex: 1;
+    white-space: nowrap;
+}
+.badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    white-space: nowrap;
+}
+.cF3ECE2 {
+    background: #f3ece2;
+}
+.cFFD1DF {
+    background: #ffd1df;
+}
+.cE8E2F0 {
+    background: #e8e2f0;
+}
+.cFF94B2 {
+    background: #ff94b2;
+}
+.ibtn {
+    width: 28px;
+    height: 28px;
+    border: 2.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--soft);
+    font:
+        900 16px/1 "Nunito",
+        ui-rounded,
+        system-ui,
+        sans-serif;
+    color: var(--ink);
+    padding: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 0 var(--ink);
+}
+.ibtn:hover {
+    background: var(--pink);
+}
+.ibtn:active {
+    transform: translateY(2px);
+    box-shadow: none;
+}
+.row {
+    display: flex;
+    gap: 6px;
+}
+.inp {
+    flex: 1;
+    min-width: 0;
+    border: 2.5px solid var(--ink);
+    background: var(--cream);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font:
+        700 12px "Nunito",
+        ui-rounded,
+        system-ui,
+        sans-serif;
+    color: var(--ink);
+    outline: none;
+}
+.inp:focus {
+    background: #fff;
+}
+.btn {
+    border: 2.5px solid var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    background: var(--pink);
+    border-radius: 12px;
+    font:
+        900 12px "Nunito",
+        ui-rounded,
+        system-ui,
+        sans-serif;
+    padding: 0 14px;
+    cursor: pointer;
+    color: var(--ink);
+    transition:
+        transform 0.1s,
+        box-shadow 0.1s;
+}
+.btn:hover {
+    background: var(--pink2);
+}
+.btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ink);
+}
+#bongoStage {
+    position: relative;
+    overflow: hidden;
+    border: 2.5px solid var(--ink);
+    border-radius: 18px;
+    background: var(--cream);
+    cursor: pointer;
+    padding-top: 6px;
+}
+.hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    font-weight: 800;
+    opacity: 0.55;
+    padding: 0 10px;
+}
+.cat-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+#notesLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+}
+.music-note {
+    font-size: 18px;
+}
+.pet-heart {
+    font-size: 16px;
+}
+.sleep-zzz {
+    font-size: 15px;
+}
+.alert {
+    background: #ffe4ec;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 6px 10px;
+    text-align: center;
+}
+.meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+}
+#trackTitle {
+    cursor: pointer;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 900;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+#timeLabel {
+    font-size: 11px;
+    font-weight: 800;
+    opacity: 0.7;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ctl {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.play {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+.play svg {
+    width: 22px;
+    height: 22px;
+}
+.vol {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    max-width: 170px;
+}
+#muteBtn {
+    background: none;
+    border: 0;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0;
+}
+.sl {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    width: 100%;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+    background: linear-gradient(
+        to right,
+        var(--pink) var(--p, 0%),
+        var(--soft) var(--p, 0%)
+    );
+}
+.sl::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+    transition: transform 0.12s;
+}
+.sl::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+}
+.sl:focus-visible,
+.btn:focus-visible,
+.ibtn:focus-visible,
+.bubble:focus-visible,
+.mini:focus-visible,
+#muteBtn:focus-visible {
+    outline: 3px solid #7fb5ff;
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .bubble::after,
+    .card {
+        animation: none !important;
+    }
+}

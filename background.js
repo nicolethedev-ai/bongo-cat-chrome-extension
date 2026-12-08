@@ -3,6 +3,13 @@ const ports = new Set();
 const sources = new Map(); // tabId -> { s: trạng thái, ts: lần báo gần nhất }
 const NONE = { state: 'idle', none: true, title: '', cur: 0, dur: 0, vol: 80, muted: false };
 
+async function loadUI() {
+  const [html, css] = await Promise.all(
+    ['widget.html', 'widget.css'].map((f) => fetch(chrome.runtime.getURL(f)).then((r) => r.text()))
+  );
+  return { html, css };
+}
+
 // Ưu tiên tab đang phát; nếu không có thì tab vừa báo gần nhất
 function pick() {
   let best = null;
@@ -51,7 +58,7 @@ async function handleCmd(m) {
   chrome.tabs.sendMessage(b.id, { type: 'ctl', cmd: m.cmd, time: m.time, value: m.value }).catch(() => {});
 }
 
-chrome.runtime.onMessage.addListener((m, sender) => {
+chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
   if (m.type === 'report' && sender.tab) {
     if (m.s.state === 'none') sources.delete(sender.tab.id);
     else sources.set(sender.tab.id, { s: m.s, ts: Date.now() });
@@ -63,6 +70,10 @@ chrome.runtime.onMessage.addListener((m, sender) => {
     }
   } else if (m.type === 'cmd') {
     handleCmd(m);
+  }
+  else if (m.type === 'getUI') {
+      loadUI().then(sendResponse).catch(() => sendResponse(null));
+    return true; // giữ kênh mở để trả lời bất đồng bộ
   }
 });
 
