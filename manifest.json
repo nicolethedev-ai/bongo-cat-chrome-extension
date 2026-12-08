@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Bongo Cat Music",
+  "name": "Pongo Cat Music",
   "version": "1.1.0",
-  "description": "A floating Bongo Cat on every page that listens to the YouTube video you're playing.",
+  "description": "A floating Pongo Cat on every page that listens to the YouTube video you're playing.",
   "permissions": [
     "storage"
   ],
@@ -52,7 +52,7 @@
     }
   },
   "action": {
-    "default_title": "Show / hide Bongo Cat",
+    "default_title": "Show / hide Pongo Cat",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"

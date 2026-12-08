@@ -81,7 +81,7 @@ function updateToolbar(s) {
   chrome.action.setBadgeText({ text: playing ? "♪" : "" });
   chrome.action.setTitle({
     title:
-      s.none || !s.title ? "Show / hide Bongo Cat" : "Bongo Cat · " + s.title,
+      s.none || !s.title ? "Show / hide Pongo Cat" : "Pongo Cat · " + s.title,
   });
 }
 
@@ -113,7 +113,7 @@ async function resync() {
 }
 
 chrome.runtime.onConnect.addListener(async (port) => {
-  if (port.name !== "bongo") return;
+  if (port.name !== "pongo") return;
   ports.add(port);
   port.onDisconnect.addListener(() => ports.delete(port));
   if (!sources.size) await resync();
