@@ -107,7 +107,7 @@
     display: none !important;
 }
 #bongo {
-    font-family: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+    font-family: "BongoNunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
     position: fixed;
     left: 24px;
     top: 120px;
@@ -297,7 +297,7 @@
     border-radius: 50%;
     background: var(--soft);
     font:
-        900 16px/1 "Nunito",
+        900 16px/1 "BongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -327,7 +327,7 @@
     border-radius: 12px;
     padding: 8px 10px;
     font:
-        700 12px "Nunito",
+        700 12px "BongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -343,7 +343,7 @@
     background: var(--pink);
     border-radius: 12px;
     font:
-        900 12px "Nunito",
+        900 12px "BongoNunito",
         ui-rounded,
         system-ui,
         sans-serif;
@@ -438,9 +438,16 @@
     gap: 12px;
 }
 
-.ctl{justify-content:center;gap:14px}
-.volrow .vol{max-width:none}
-.ibtn.on{background:var(--pink2)}
+.ctl {
+    justify-content: center;
+    gap: 14px;
+}
+.volrow .vol {
+    max-width: none;
+}
+.ibtn.on {
+    background: var(--pink2);
+}
 
 .play {
     width: 48px;
@@ -512,14 +519,57 @@
     }
 }
 
-#muteBtn{line-height:0}
-#muteBtn svg{width:24px;height:24px;display:block;transition:transform .12s}
-#muteBtn:hover svg{transform:scale(1.12) rotate(-6deg)}
-#muteBtn:active svg{transform:scale(.94)}
-.spk-body{fill:#FFB3C6;stroke:#2B292D;stroke-width:2;stroke-linejoin:round;transition:fill .15s}
-.spk-body.off{fill:#F3ECE2}
-.spk-line{fill:none;stroke:#2B292D;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ibtn svg{width:16px;height:16px;display:block;pointer-events:none}
-.ico{fill:none;stroke:#2B292D;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.ico-thin{stroke-width:2.2}
-.ico-fill{fill:#fff;stroke:#2B292D;stroke-width:2.6;stroke-linejoin:round}
+#muteBtn {
+    line-height: 0;
+}
+#muteBtn svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+    transition: transform 0.12s;
+}
+#muteBtn:hover svg {
+    transform: scale(1.12) rotate(-6deg);
+}
+#muteBtn:active svg {
+    transform: scale(0.94);
+}
+.spk-body {
+    fill: #ffb3c6;
+    stroke: #2b292d;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    transition: fill 0.15s;
+}
+.spk-body.off {
+    fill: #f3ece2;
+}
+.spk-line {
+    fill: none;
+    stroke: #2b292d;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ibtn svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    pointer-events: none;
+}
+.ico {
+    fill: none;
+    stroke: #2b292d;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.ico-thin {
+    stroke-width: 2.2;
+}
+.ico-fill {
+    fill: #fff;
+    stroke: #2b292d;
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+}
