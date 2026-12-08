@@ -23,9 +23,23 @@ function current() {
   const b = pick();
   return b ? Object.assign({ tabId: b.id }, b.o.s) : NONE;
 }
+
+let toolbarKey = '';
+
+function updateToolbar(s) {
+  const playing = !s.none && s.state === 'playing';
+  const key = (playing ? 'p' : s.none ? 'n' : 'x') + '|' + (s.title || '');
+  if (key === toolbarKey) return;
+  toolbarKey = key;
+  chrome.action.setBadgeBackgroundColor({ color: '#FF94B2' });
+  chrome.action.setBadgeText({ text: playing ? '♪' : '' });
+  chrome.action.setTitle({ title: s.none || !s.title ? 'Show / hide Bongo Cat' : 'Bongo Cat · ' + s.title });
+}
+
 function broadcast() {
   const s = current();
   ports.forEach((p) => { try { p.postMessage({ type: 'state', s }); } catch (e) { ports.delete(p); } });
+  updateToolbar(s); 
 }
 
 // Service worker có thể bị Chrome tắt khi rảnh: hỏi lại các tab YouTube để dựng lại trạng thái
