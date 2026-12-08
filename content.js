@@ -60,6 +60,13 @@
   function send(cmd, extra) {
     try { chrome.runtime.sendMessage(Object.assign({ type: 'cmd', cmd }, extra || {})).catch(() => {}); } catch (e) {}
   }
+
+  function setMuteIcon(muted) {
+    $('spkOn').classList.toggle('hidden', muted);
+    $('spkOff').classList.toggle('hidden', !muted);
+    $('spkBody').classList.toggle('off', muted);
+  }
+  
   function applyState(s) {
     const was = appState.isPlaying;
     Object.assign(S, { none: false }, s, { t: performance.now() });
@@ -68,7 +75,10 @@
     appState.volume = S.vol; appState.isMuted = S.muted;
     $('trackTitle').textContent = S.none ? 'No video playing' : (S.title || 'Loading...');
     if (shadow.activeElement !== $('volumeSlider')) $('volumeSlider').value = S.vol;
-    $('muteBtn').textContent = (S.muted || S.vol === 0) ? '🔇' : '🔊';
+    // $('muteBtn').textContent = (S.muted || S.vol === 0) ? '🔇' : '🔊';
+    setMuteIcon(S.muted || S.vol === 0);
+    $('repeatBtn').classList.toggle('on', !S.none && !!S.loop);
+    
     if (S.none) showAlert(HINT); else hideAlert();
 
     if (appState.isPlaying) {
@@ -89,13 +99,15 @@
   function changeVolume(val) {
     registerUserActivity();
     appState.volume = Number(val); appState.isMuted = false;
-    $('muteBtn').textContent = appState.volume === 0 ? '🔇' : '🔊';
+    // $('muteBtn').textContent = appState.volume === 0 ? '🔇' : '🔊';
+    setMuteIcon(appState.volume === 0);
     send('volume', { value: appState.volume });
   }
   function toggleMute() {
     registerUserActivity();
     appState.isMuted = !appState.isMuted;
-    $('muteBtn').textContent = appState.isMuted ? '🔇' : '🔊';
+    // $('muteBtn').textContent = appState.isMuted ? '🔇' : '🔊';
+    setMuteIcon(appState.isMuted);
     send('mute', { value: appState.isMuted });
   }
   function handleSeekInput(val) {
@@ -576,6 +588,14 @@
   $('playPauseBtn').addEventListener('click', togglePlayPause);
   $('trackTitle').addEventListener('click', () => send('focus'));
   $('muteBtn').addEventListener('click', toggleMute);
+  
+  const remote = (cmd) => () => {
+    registerUserActivity();
+    if (!appState.hasSource) { showAlert(HINT); return; }
+    send(cmd);
+  };
+  ['prev', 'next', 'shuffle', 'repeat'].forEach((c) => $(c + 'Btn').addEventListener('click', remote(c)));
+  
   $('seekSlider').addEventListener('input', (e) => handleSeekInput(e.target.value));
   $('seekSlider').addEventListener('change', (e) => handleSeekCommit(e.target.value));
   $('volumeSlider').addEventListener('input', (e) => changeVolume(e.target.value));
@@ -616,6 +636,20 @@
   const EVENTS = ['play', 'pause', 'ended', 'waiting', 'playing', 'volumechange', 'durationchange', 'loadedmetadata', 'emptied', 'seeked'];
   const send = (msg) => { try { chrome.runtime.sendMessage(msg).catch(() => {}); } catch (e) {} };
 
+  // Selector các nút của YouTube / YouTube Music. YouTube đổi giao diện thì chỉ cần sửa ở đây.
+  const SEL = {
+    next: ['.next-button.ytmusic-player-bar', '.ytp-next-button'],
+    prev: ['.previous-button.ytmusic-player-bar', '.ytp-prev-button'],
+    shuffle: ['.shuffle.ytmusic-player-bar'],
+  };
+  function clickFirst(list) {
+    for (const q of list) {
+      const el = document.querySelector(q);
+      if (el && el.getClientRects().length) { el.click(); return true; } // chỉ bấm nút đang hiện
+    }
+    return false;
+  }
+  
   function findVideo() {
     // Bỏ qua video xem trước khi rê chuột ở trang chủ
     const list = [...document.querySelectorAll('video')].filter((v) => !v.closest('ytd-video-preview'));
@@ -629,8 +663,8 @@
     const v = video;
     if (!v) return;
     const state = v.ended ? 'ended' : v.paused ? 'paused' : (v.readyState < 3 ? 'buffering' : 'playing');
-    const s = { state, title: title(), cur: v.currentTime || 0, dur: isFinite(v.duration) ? v.duration : 0, vol: Math.round(v.volume * 100), muted: v.muted };
-    const key = [state, s.title, s.vol, s.muted, Math.round(s.dur)].join('|');
+    const s = { state, title: title(), cur: v.currentTime || 0, dur: isFinite(v.duration) ? v.duration : 0, vol: Math.round(v.volume * 100), muted: v.muted, loop: v.loop };
+    const key = [state, s.title, s.vol, s.muted, s.loop, Math.round(s.dur)].join('|');
     const now = Date.now();
     if (!force && key === lastKey && now - lastSent < 900) return; // thay đổi báo ngay, còn lại tối đa 1 lần / giây
     lastKey = key; lastSent = now;
@@ -662,6 +696,12 @@
       case 'seek': v.currentTime = m.time; break;
       case 'volume': v.volume = Math.min(1, Math.max(0, m.value / 100)); v.muted = false; break;
       case 'mute': v.muted = !!m.value; break;
+      case 'next': clickFirst(SEL.next); break;
+      case 'prev': if (v.currentTime > 3 || !clickFirst(SEL.prev)) v.currentTime = 0; break;
+      case 'repeat': v.loop = !v.loop; report(true); break;
+      case 'shuffle':
+        if (!clickFirst(SEL.shuffle)) console.warn('[Bongo Cat] Shuffle button not found. Add its selector to SEL.shuffle.');
+        break;
     }
   });
 
