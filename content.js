@@ -860,6 +860,32 @@
     return false;
   }
 
+  // Không có nút next (video không nằm trong playlist): mở video đề xuất đầu tiên
+  function clickRelated() {
+    const cur = new URLSearchParams(location.search).get("v");
+    const roots = [
+      "ytd-watch-next-secondary-results-renderer",
+      "#related",
+      "#secondary",
+    ];
+    for (const q of roots) {
+      const root = document.querySelector(q);
+      if (!root) continue;
+      const a = [...root.querySelectorAll('a[href^="/watch"]')].find((el) => {
+        if (!el.getClientRects().length) return false; // bỏ link đang ẩn
+        const id = new URLSearchParams(
+          el.getAttribute("href").split("?")[1],
+        ).get("v");
+        return id && id !== cur;
+      });
+      if (a) {
+        a.click();
+        return true;
+      }
+    }
+    return false;
+  }
+
   function findVideo() {
     // Bỏ qua video xem trước khi rê chuột ở trang chủ
     const list = [...document.querySelectorAll("video")].filter(
@@ -969,7 +995,8 @@
         else v.muted = !!m.value;
         break;
       case "next":
-        clickFirst(SEL.next);
+        if (!clickFirst(SEL.next) && !clickRelated())
+          console.warn("[Pongo] Next button and related video not found.");
         break;
       case "prev":
         if (v.currentTime > 3 || !clickFirst(SEL.prev)) v.currentTime = 0;
