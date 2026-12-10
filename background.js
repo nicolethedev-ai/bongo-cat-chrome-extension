@@ -201,6 +201,13 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
     return true;
   } else if (m.type === "stat") {
     statOp(m);
+  } else if (m.type === "skin") {
+    skinOp(m);
+  } else if (m.type === "getSkins") {
+    loadSkinPack()
+      .then(sendResponse)
+      .catch(() => sendResponse(null));
+    return true;
   }
 });
 
@@ -460,13 +467,16 @@ function streakOf(days) {
 }
 
 async function sendStats(p) {
-  await statsReady;
+  await Promise.all([statsReady, skinReady]);
+  await checkUnlocks();
   const msg = {
     type: "stats",
     total: stats.total,
     today: stats.days[dayKey()] || 0,
     pets: stats.pets,
     streak: streakOf(stats.days),
+    unlocked: skinState.unlocked,
+    equip: skinState.equip,
   };
   for (const t of p ? [p] : [...ports]) {
     try {
@@ -511,4 +521,103 @@ function statOp(m) {
     statsDirty();
     sendStats();
   }
+}
+
+/* ===== Skin & phụ kiện: file SVG trong skins/, mở khóa theo thống kê ===== */
+const DEFAULT_EQUIP = { fur: "classic", head: null, face: null };
+const skinState = { unlocked: [], equip: { ...DEFAULT_EQUIP } };
+const skinReady = chrome.storage.local
+  .get("skins")
+  .then((r) => {
+    const s = r.skins || {};
+    skinState.unlocked = s.unlocked || [];
+    skinState.equip = Object.assign({}, DEFAULT_EQUIP, s.equip);
+  })
+  .catch(() => {});
+const saveSkins = () =>
+  chrome.storage.local.set({ skins: skinState }).catch(() => {});
+
+// catalog.json liệt kê các skin: id, tên, slot (fur / head / face), file SVG, điều kiện mở khóa.
+// Thêm skin mới = bỏ file SVG vào skins/ rồi thêm một dòng vào catalog.json.
+let catalogP = null;
+function loadCatalog() {
+  if (!catalogP)
+    catalogP = fetch(chrome.runtime.getURL("skins/catalog.json"))
+      .then((r) => r.json())
+      .catch(() => {
+        catalogP = null;
+        return [];
+      });
+  return catalogP;
+}
+
+let skinPackCache = null;
+async function loadSkinPack() {
+  if (skinPackCache) return skinPackCache;
+  const catalog = await loadCatalog();
+  const files = {};
+  await Promise.all(
+    catalog
+      .filter((c) => c.file)
+      .map(async (c) => {
+        try {
+          const r = await fetch(chrome.runtime.getURL("skins/" + c.file));
+          files[c.id] = await r.text();
+        } catch (e) {}
+      }),
+  );
+  if (catalog.length) skinPackCache = { catalog, files };
+  return { catalog, files };
+}
+
+function meets(u) {
+  if (!u) return true; // skin mặc định
+  const v =
+    u.kind === "hours"
+      ? stats.total / 3.6e6
+      : u.kind === "streak"
+        ? streakOf(stats.days)
+        : stats.pets;
+  return v >= u.n;
+}
+
+// Mở khóa là vĩnh viễn: đã mở rồi thì streak đứt hay xóa dữ liệu cũng không mất
+async function checkUnlocks() {
+  await skinReady;
+  if (!statsLoaded) return;
+  const catalog = await loadCatalog();
+  const fresh = [];
+  let changed = false;
+  for (const c of catalog) {
+    if (skinState.unlocked.includes(c.id) || !meets(c.unlock)) continue;
+    skinState.unlocked.push(c.id);
+    changed = true;
+    if (c.unlock) fresh.push(c.id); // skin mặc định thì không cần báo
+  }
+  if (!changed) return;
+  await saveSkins();
+  if (!fresh.length) return;
+  for (const p of [...ports]) {
+    try {
+      p.postMessage({ type: "unlocked", ids: fresh });
+    } catch (e) {
+      ports.delete(p);
+    }
+  }
+}
+
+async function skinOp(m) {
+  if (m.op !== "equip") return;
+  await skinReady;
+  if (!["fur", "head", "face"].includes(m.slot)) return;
+  if (m.id === null) {
+    if (m.slot === "fur") return; // màu lông luôn phải có một cái
+  } else {
+    const catalog = await loadCatalog();
+    const c = catalog.find((x) => x.id === m.id && x.slot === m.slot);
+    if (!c || !skinState.unlocked.includes(c.id)) return; // chưa mở khóa thì không cho mặc
+  }
+  skinState.equip[m.slot] = m.id;
+  await saveSkins();
+  sendStats();
 }

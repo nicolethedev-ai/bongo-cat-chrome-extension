@@ -676,3 +676,77 @@
 .stat-row b {
     font-weight: 900;
 }
+/* Skin: màu lông / tai / má lấy từ biến CSS do file skins/*.svg đặt (xem applySkins) */
+#catCharacter > path[fill="#FFFFFF" i],
+#leftPawUp > path[fill="#FFFFFF" i],
+#leftPawDown > path[fill="#FFFFFF" i],
+#rightPawUp > path[fill="#FFFFFF" i],
+#rightPawDown > path[fill="#FFFFFF" i] {
+    fill: var(--fur, #ffffff);
+}
+#catCharacter > path[fill="#FFC2D4" i],
+#leftPawUp > ellipse[fill="#FFC2D4" i],
+#rightPawUp > ellipse[fill="#FFC2D4" i] {
+    fill: var(--ear, #ffc2d4);
+}
+#cheekLeft,
+#cheekRight {
+    fill: var(--cheek, #ffb3c6);
+}
+.lib-tabs {
+    flex-wrap: wrap;
+}
+.lib-sep {
+    justify-content: flex-start;
+    background: var(--soft);
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+}
+.skin-row {
+    cursor: pointer;
+}
+.skin-row:hover {
+    background: #fff;
+}
+.skin-row.on {
+    background: #ffe4ec;
+}
+.skin-row.locked {
+    cursor: default;
+    opacity: 0.6;
+}
+.skin-row.locked:hover {
+    background: transparent;
+}
+.skin-meta {
+    font-size: 10.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+.lib-title:disabled {
+    cursor: default;
+}
+.lib-tabs {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+.chip {
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+#clearHist {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    padding: 3px 2px;
+    text-decoration: underline;
+    opacity: 0.7;
+}
+#clearHist:hover {
+    background: none;
+    opacity: 1;
+}
