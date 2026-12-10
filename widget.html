@@ -353,9 +353,18 @@
                     No video playing
                 </h2>
                 <span id="timeLabel">00:00 / 00:00</span>
-                <button id="favBtn" class="ibtn" aria-label="Favorite" aria-pressed="false" title="Favorite this track">
+                <button
+                    id="favBtn"
+                    class="ibtn"
+                    aria-label="Favorite"
+                    aria-pressed="false"
+                    title="Favorite this track"
+                >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path class="ico heart" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
+                        <path
+                            class="ico heart"
+                            d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+                        />
                     </svg>
                 </button>
             </div>
@@ -479,10 +488,19 @@
                     aria-label="Volume"
                 />
             </div>
-            <button id="libBtn" class="ibtn" aria-label="Favorites and history" aria-expanded="false" title="Favorites & history">
+            <button
+                id="libBtn"
+                class="ibtn"
+                aria-label="Favorites and history"
+                aria-expanded="false"
+                title="Favorites & history"
+            >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path class="ico" d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20" />
-                    <path class="ico" d="M3.5 6.5h.01M3.5 12h.01M3.5 17.5h.01" />
+                    <path
+                        class="ico"
+                        d="M3.5 6.5h.01M3.5 12h.01M3.5 17.5h.01"
+                    />
                 </svg>
             </button>
         </section>
@@ -490,6 +508,7 @@
             <div class="lib-tabs">
                 <button id="tabFavs" class="chip on">Favorites</button>
                 <button id="tabHist" class="chip">History</button>
+                <button id="tabStats" class="chip">Stats</button>
                 <button id="clearHist" class="chip hidden">Clear</button>
             </div>
             <ul id="libList" class="lib-list"></ul>

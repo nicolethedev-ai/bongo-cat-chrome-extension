@@ -63,6 +63,13 @@
   let port = null;
   let libData = { favs: [], history: [] }; // danh sách yêu thích + lịch sử do background gửi sang
   let libRender = () => {};
+  let statsData = null; // thống kê do background gửi sang
+  let statsRender = () => {};
+  const statMsg = (op) => {
+    try {
+      chrome.runtime.sendMessage({ type: "stat", op }).catch(() => {});
+    } catch (e) {}
+  };
 
   function connect() {
     if (port || !chrome.runtime || !chrome.runtime.id) return; // đã có kết nối thì thôi
@@ -75,6 +82,9 @@
         else if (m.type === "lib") {
           libData = { favs: m.favs || [], history: m.history || [] };
           libRender();
+        } else if (m.type === "stats") {
+          statsData = m;
+          statsRender();
         }
       });
       p.onDisconnect.addListener(() => {
@@ -439,6 +449,7 @@
 
     if (!appState.isPetting) {
       appState.isPetting = true;
+      statMsg("pet");
       updateCatMoodUI();
     }
 
@@ -764,6 +775,34 @@
           .catch(() => {});
       } catch (e) {}
     };
+
+    function fmtDur(ms) {
+      const m = Math.floor(ms / 60000);
+      if (m < 60) return m + " min";
+      return (
+        Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"
+      );
+    }
+    function renderStats(list) {
+      const st = statsData || { total: 0, today: 0, pets: 0, streak: 0 };
+      const rows = [
+        ["Listened today", fmtDur(st.today)],
+        ["Total listening", fmtDur(st.total)],
+        ["Head pats", String(st.pets)],
+        ["Day streak", st.streak + (st.streak ? " 🔥" : "")],
+      ];
+      for (const [k, v] of rows) {
+        const li = document.createElement("li");
+        li.className = "stat-row";
+        const a = document.createElement("span");
+        a.textContent = k;
+        const b = document.createElement("b");
+        b.textContent = v;
+        li.append(a, b);
+        list.appendChild(li);
+      }
+    }
+
     function renderLib() {
       if (libEl.classList.contains("hidden")) return;
       const list = $("libList");
@@ -771,10 +810,17 @@
       list.textContent = "";
       $("tabFavs").classList.toggle("on", libTab === "favs");
       $("tabHist").classList.toggle("on", libTab === "history");
+      $("tabStats").classList.toggle("on", libTab === "stats");
       $("clearHist").classList.toggle(
         "hidden",
         libTab !== "history" || !items.length,
       );
+
+      if (libTab === "stats") {
+        renderStats(list);
+        return;
+      }
+
       if (!items.length) {
         const li = document.createElement("li");
         li.className = "lib-empty";
@@ -807,6 +853,9 @@
       }
     }
     libRender = renderLib;
+    statsRender = () => {
+      if (libTab === "stats") renderLib(); // chỉ vẽ lại khi đang xem tab Stats
+    };
     function setLib(open) {
       libEl.classList.toggle("hidden", !open);
       $("libBtn").classList.toggle("on", open);
@@ -823,6 +872,10 @@
     });
     $("tabHist").addEventListener("click", () => {
       libTab = "history";
+      renderLib();
+    });
+    $("tabStats").addEventListener("click", () => {
+      libTab = "stats";
       renderLib();
     });
     $("clearHist").addEventListener("click", () =>
@@ -1012,7 +1065,9 @@
       loop: v.loop,
       id: new URLSearchParams(location.search).get("v") || "",
       url: /[?&]v=/.test(location.search)
-        ? location.origin + "/watch?v=" + new URLSearchParams(location.search).get("v")
+        ? location.origin +
+          "/watch?v=" +
+          new URLSearchParams(location.search).get("v")
         : "",
     };
     const key = [

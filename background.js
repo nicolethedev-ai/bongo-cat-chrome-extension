@@ -123,6 +123,7 @@ chrome.runtime.onConnect.addListener(async (port) => {
     port.postMessage({ type: "state", s: current() });
   } catch (e) {}
   sendLib(port);
+  sendStats(port);
 });
 
 async function handleCmd(m) {
@@ -156,6 +157,7 @@ async function handleCmd(m) {
 
 chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
   if (m.type === "report" && sender.tab) {
+    const prev = sources.get(sender.tab.id); // bản báo cáo trước, để tính thời gian nghe
     if (m.s.state === "none") sources.delete(sender.tab.id);
     else sources.set(sender.tab.id, { s: m.s, ts: Date.now() });
     // Người dùng tự bấm phát lại trong lúc đang bị tự dừng: tôn trọng, không tự phát lại nữa
@@ -167,7 +169,10 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
     ) {
       setHeld(null);
     }
-    if (m.s.state === "playing") trackHistory(m.s);
+    if (m.s.state === "playing") {
+      trackHistory(m.s);
+      trackListening(sender.tab.id, prev, m.s);
+    }
     broadcast();
   } else if (m.type === "beat" && sender.tab) {
     const b = pick();
@@ -194,6 +199,8 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       .then(sendResponse)
       .catch(() => sendResponse([]));
     return true;
+  } else if (m.type === "stat") {
+    statOp(m);
   }
 });
 
@@ -417,4 +424,91 @@ async function openTrack(url) {
     } catch (e) {}
   }
   chrome.tabs.create({ url: u.href });
+}
+
+/* ===== Thống kê: thời gian nghe, số lần xoa đầu, streak theo ngày ===== */
+const STAT_MIN_DAY_MS = 60000; // một ngày chỉ vào streak khi nghe >= 1 phút
+const STAT_TICK_CAP = 3000; // mỗi nhịp báo cáo cộng tối đa 3 giây, tránh cộng nhầm khoảng trống
+const stats = { total: 0, pets: 0, days: {} }; // days: { "YYYY-MM-DD": ms đã nghe }
+let statsLoaded = false;
+const statsReady = chrome.storage.local
+  .get("stats")
+  .then((r) => {
+    const s = r.stats || {};
+    stats.total = s.total || 0;
+    stats.pets = s.pets || 0;
+    stats.days = s.days || {};
+    const cutoff = Date.now() - 400 * 864e5; // bỏ ngày quá cũ cho dữ liệu khỏi phình
+    for (const k of Object.keys(stats.days))
+      if (new Date(k).getTime() < cutoff) delete stats.days[k];
+    statsLoaded = true;
+  })
+  .catch(() => {});
+
+const dayKey = (d = new Date()) => d.toLocaleDateString("sv-SE"); // YYYY-MM-DD theo giờ máy
+
+function streakOf(days) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0); // giữa trưa để đổi giờ mùa hè không làm lệch ngày
+  if ((days[dayKey(d)] || 0) < STAT_MIN_DAY_MS) d.setDate(d.getDate() - 1); // hôm nay chưa đủ thì tính chuỗi đến hôm qua
+  let n = 0;
+  while ((days[dayKey(d)] || 0) >= STAT_MIN_DAY_MS) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+async function sendStats(p) {
+  await statsReady;
+  const msg = {
+    type: "stats",
+    total: stats.total,
+    today: stats.days[dayKey()] || 0,
+    pets: stats.pets,
+    streak: streakOf(stats.days),
+  };
+  for (const t of p ? [p] : [...ports]) {
+    try {
+      t.postMessage(msg);
+    } catch (e) {
+      ports.delete(t);
+    }
+  }
+}
+
+// Gom ghi: tối đa 1 lần / 5 giây, đồng thời đẩy số mới cho các widget đang mở
+let statsTimer = null;
+function statsDirty() {
+  if (statsTimer) return;
+  statsTimer = setTimeout(async () => {
+    statsTimer = null;
+    try {
+      await chrome.storage.local.set({ stats });
+    } catch (e) {}
+    sendStats();
+  }, 5000);
+}
+
+// prev = bản báo cáo trước của cùng tab. Chỉ tính tab đang được chọn làm nguồn nhạc,
+// nên hai tab cùng phát cũng không bị cộng đôi.
+function trackListening(tabId, prev, s) {
+  if (!statsLoaded || !prev) return;
+  if (prev.s.state !== "playing" || s.state !== "playing") return;
+  const b = pick();
+  if (!b || b.id !== tabId) return;
+  const dt = Math.min(Date.now() - prev.ts, STAT_TICK_CAP);
+  if (dt <= 0) return;
+  stats.total += dt;
+  const k = dayKey();
+  stats.days[k] = (stats.days[k] || 0) + dt;
+  statsDirty();
+}
+
+function statOp(m) {
+  if (m.op === "pet" && statsLoaded) {
+    stats.pets++;
+    statsDirty();
+    sendStats();
+  }
 }
