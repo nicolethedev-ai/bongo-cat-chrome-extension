@@ -63,6 +63,13 @@
   let port = null;
   let libData = { favs: [], history: [] }; // danh sách yêu thích + lịch sử do background gửi sang
   let libRender = () => {};
+  let statsData = null; // thống kê do background gửi sang
+  let statsRender = () => {};
+  const statMsg = (op) => {
+    try {
+      chrome.runtime.sendMessage({ type: "stat", op }).catch(() => {});
+    } catch (e) {}
+  };
 
   function connect() {
     if (port || !chrome.runtime || !chrome.runtime.id) return; // đã có kết nối thì thôi
@@ -75,6 +82,18 @@
         else if (m.type === "lib") {
           libData = { favs: m.favs || [], history: m.history || [] };
           libRender();
+        } else if (m.type === "stats") {
+          statsData = m;
+          applySkins();
+          statsRender();
+        } else if (m.type === "unlocked") {
+          const names = m.ids.map(
+            (id) =>
+              ((skinPack && skinPack.catalog.find((c) => c.id === id)) || {})
+                .name || id,
+          );
+          showAlert("New unlocked: " + names.join(", ") + " 🎉");
+          setTimeout(hideAlert, 6000);
         }
       });
       p.onDisconnect.addListener(() => {
@@ -439,6 +458,7 @@
 
     if (!appState.isPetting) {
       appState.isPetting = true;
+      statMsg("pet");
       updateCatMoodUI();
     }
 
@@ -764,6 +784,91 @@
           .catch(() => {});
       } catch (e) {}
     };
+
+    function fmtDur(ms) {
+      const m = Math.floor(ms / 60000);
+      if (m < 60) return m + " min";
+      return (
+        Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min"
+      );
+    }
+    function renderStats(list) {
+      const st = statsData || { total: 0, today: 0, pets: 0, streak: 0 };
+      const rows = [
+        ["Listened today", fmtDur(st.today)],
+        ["Total listening", fmtDur(st.total)],
+        ["Head pats", String(st.pets)],
+        ["Day streak", st.streak + (st.streak ? " 🔥" : "")],
+      ];
+      for (const [k, v] of rows) {
+        const li = document.createElement("li");
+        li.className = "stat-row";
+        const a = document.createElement("span");
+        a.textContent = k;
+        const b = document.createElement("b");
+        b.textContent = v;
+        li.append(a, b);
+        list.appendChild(li);
+      }
+    }
+    const SLOT_LABEL = { fur: "Fur", head: "Head", face: "Face" };
+    function unlockText(u) {
+      const st = statsData || {};
+      if (u.kind === "hours")
+        return (
+          Math.min((st.total || 0) / 3.6e6, u.n).toFixed(1) + " / " + u.n + " h listened"
+        );
+      if (u.kind === "streak")
+        return Math.min(st.streak || 0, u.n) + " / " + u.n + " day streak";
+      return Math.min(st.pets || 0, u.n) + " / " + u.n + " head pats";
+    }
+    function renderSkins(list) {
+      if (!skinPack || !statsData || !statsData.equip) {
+        const li = document.createElement("li");
+        li.className = "lib-empty";
+        li.textContent = "Loading...";
+        list.appendChild(li);
+        return;
+      }
+      const eq = statsData.equip;
+      const owned = new Set(statsData.unlocked || []);
+      for (const slot of ["fur", "head", "face"]) {
+        const sep = document.createElement("li");
+        sep.className = "lib-sep";
+        sep.textContent = SLOT_LABEL[slot];
+        list.appendChild(sep);
+        for (const it of skinPack.catalog.filter((c) => c.slot === slot)) {
+          const li = document.createElement("li");
+          li.className = "skin-row";
+          const name = document.createElement("button");
+          name.className = "lib-title";
+          name.textContent = it.name;
+          const meta = document.createElement("span");
+          meta.className = "skin-meta";
+          if (!it.unlock || owned.has(it.id)) {
+            const on = eq[slot] === it.id;
+            meta.textContent = on ? "✓ On" : slot === "fur" ? "Use" : "Wear";
+            li.classList.toggle("on", on);
+            // phụ kiện bấm lần nữa để tháo; màu lông thì luôn phải có một cái
+            li.addEventListener("click", () => {
+              registerUserActivity();
+              skinMsg({
+                op: "equip",
+                slot,
+                id: on && slot !== "fur" ? null : it.id,
+              });
+            });
+          } else {
+            li.classList.add("locked");
+            name.disabled = true;
+            meta.textContent = "🔒 " + unlockText(it.unlock);
+          }
+          li.append(name, meta);
+          list.appendChild(li);
+        }
+      }
+    }
+
     function renderLib() {
       if (libEl.classList.contains("hidden")) return;
       const list = $("libList");
@@ -771,10 +876,23 @@
       list.textContent = "";
       $("tabFavs").classList.toggle("on", libTab === "favs");
       $("tabHist").classList.toggle("on", libTab === "history");
+      $("tabStats").classList.toggle("on", libTab === "stats");
+      $("tabSkins").classList.toggle("on", libTab === "skins");
       $("clearHist").classList.toggle(
         "hidden",
         libTab !== "history" || !items.length,
       );
+
+      if (libTab === "stats") {
+        renderStats(list);
+        return;
+      }
+
+      if (libTab === "skins") {
+        renderSkins(list);
+        return;
+      }
+
       if (!items.length) {
         const li = document.createElement("li");
         li.className = "lib-empty";
@@ -807,6 +925,9 @@
       }
     }
     libRender = renderLib;
+    statsRender = () => {
+      if (libTab === "stats" || libTab === "skins") renderLib();
+    };
     function setLib(open) {
       libEl.classList.toggle("hidden", !open);
       $("libBtn").classList.toggle("on", open);
@@ -823,6 +944,14 @@
     });
     $("tabHist").addEventListener("click", () => {
       libTab = "history";
+      renderLib();
+    });
+    $("tabSkins").addEventListener("click", () => {
+      libTab = "skins";
+      renderLib();
+    });
+    $("tabStats").addEventListener("click", () => {
+      libTab = "stats";
       renderLib();
     });
     $("clearHist").addEventListener("click", () =>
@@ -878,6 +1007,78 @@
       apply();
     });
   })();
+
+  /* ===== Skin & phụ kiện: file SVG trong skins/, do background nạp và gửi sang ===== */
+  let skinPack = null; // { catalog, files: { id: "<svg…>" } }
+  const skinApplied = {}; // slot -> id đang vẽ, để chỉ vẽ lại khi đổi
+  const SKIN_NS = "http://www.w3.org/2000/svg";
+  const SKIN_VARS = ["--fur", "--ear", "--cheek"];
+  const skinMsg = (msg) => {
+    try {
+      chrome.runtime
+        .sendMessage(Object.assign({ type: "skin" }, msg))
+        .catch(() => {});
+    } catch (e) {}
+  };
+
+  // Mỗi slot có một lớp <g> riêng, tạo một lần rồi tái dùng:
+  //   fur  = họa tiết lông, nằm dưới mặt   head = phụ kiện đầu, nằm trên đầu (dưới vùng xoa đầu)
+  //   face = phụ kiện mặt, nằm trong nhóm mặt nên lắc theo nhịp nhạc
+  function skinLayer(slot) {
+    const svg = $("pongoSvg");
+    let g = svg.querySelector("#skin-" + slot);
+    if (g) return g;
+    g = document.createElementNS(SKIN_NS, "g");
+    g.id = "skin-" + slot;
+    g.setAttribute("pointer-events", "none");
+    if (slot === "fur") $("catCharacter").insertBefore(g, $("catFaceGroup"));
+    else if (slot === "head")
+      $("catCharacter").insertBefore(g, $("catHeadHitbox"));
+    else $("catFaceGroup").appendChild(g);
+    return g;
+  }
+
+  function applySkins() {
+    if (!skinPack || !statsData || !statsData.equip || !$("pongoSvg")) return;
+    for (const slot of ["fur", "head", "face"]) {
+      const id = statsData.equip[slot] || null;
+      if (skinApplied[slot] === id) continue;
+      skinApplied[slot] = id;
+      const layer = skinLayer(slot);
+      layer.textContent = "";
+      if (slot === "fur")
+        SKIN_VARS.forEach((v) => $("pongoSvg").style.removeProperty(v));
+      const text = id && skinPack.files[id];
+      if (!text) continue;
+      const root = new DOMParser().parseFromString(text, "image/svg+xml")
+        .documentElement;
+      if (!root || root.localName !== "svg") continue;
+      root.querySelectorAll("script,foreignObject").forEach((n) => n.remove());
+      if (slot === "fur") {
+        // màu lông / tai / má nằm trong thuộc tính style của thẻ <svg> gốc, dạng --fur:#fff;
+        const style = root.getAttribute("style") || "";
+        for (const [, k, v] of style.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g))
+          $("pongoSvg").style.setProperty(k, v.trim());
+      }
+      for (const n of [...root.childNodes]) {
+        if (n.nodeType !== 1) continue;
+        if (/^(style|metadata|title|desc|parsererror)$/i.test(n.localName))
+          continue;
+        layer.appendChild(document.importNode(n, true));
+      }
+    }
+  }
+
+  try {
+    chrome.runtime
+      .sendMessage({ type: "getSkins" })
+      .then((p) => {
+        skinPack = p;
+        applySkins();
+        statsRender();
+      })
+      .catch(() => {});
+  } catch (e) { }
 
   connect();
 })();
@@ -1012,7 +1213,9 @@
       loop: v.loop,
       id: new URLSearchParams(location.search).get("v") || "",
       url: /[?&]v=/.test(location.search)
-        ? location.origin + "/watch?v=" + new URLSearchParams(location.search).get("v")
+        ? location.origin +
+          "/watch?v=" +
+          new URLSearchParams(location.search).get("v")
         : "",
     };
     const key = [

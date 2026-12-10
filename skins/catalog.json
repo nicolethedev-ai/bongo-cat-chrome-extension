@@ -1,0 +1,65 @@
+[
+  {
+    "id": "classic",
+    "name": "Classic",
+    "slot": "fur",
+    "file": "fur-classic.svg",
+    "unlock": null
+  },
+  {
+    "id": "ginger",
+    "name": "Ginger",
+    "slot": "fur",
+    "file": "fur-ginger.svg",
+    "unlock": { "kind": "hours", "n": 2 }
+  },
+  {
+    "id": "grey",
+    "name": "Grey tabby",
+    "slot": "fur",
+    "file": "fur-grey.svg",
+    "unlock": { "kind": "streak", "n": 3 }
+  },
+  {
+    "id": "sakura",
+    "name": "Sakura",
+    "slot": "fur",
+    "file": "fur-sakura.svg",
+    "unlock": { "kind": "pets", "n": 30 }
+  },
+  {
+    "id": "headphones",
+    "name": "Headphones",
+    "slot": "head",
+    "file": "head-headphones.svg",
+    "unlock": { "kind": "hours", "n": 5 }
+  },
+  {
+    "id": "bow",
+    "name": "Bow",
+    "slot": "head",
+    "file": "head-bow.svg",
+    "unlock": { "kind": "pets", "n": 10 }
+  },
+  {
+    "id": "crown",
+    "name": "Crown",
+    "slot": "head",
+    "file": "head-crown.svg",
+    "unlock": { "kind": "streak", "n": 7 }
+  },
+  {
+    "id": "glasses",
+    "name": "Round glasses",
+    "slot": "face",
+    "file": "face-glasses.svg",
+    "unlock": { "kind": "hours", "n": 10 }
+  },
+  {
+    "id": "sunglasses",
+    "name": "Sunglasses",
+    "slot": "face",
+    "file": "face-sunglasses.svg",
+    "unlock": { "kind": "streak", "n": 5 }
+  }
+]

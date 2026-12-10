@@ -574,40 +574,179 @@
     stroke-linejoin: round;
 }
 /* Thư viện: bài yêu thích + lịch sử */
-.volrow { display: flex; align-items: center; gap: 10px; }
-.ibtn.on .heart { fill: #ff6b95; }
-.lib { display: flex; flex-direction: column; gap: 8px; }
-.lib-tabs { display: flex; gap: 6px; }
+.volrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ibtn.on .heart {
+    fill: #ff6b95;
+}
+.lib {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.lib-tabs {
+    display: flex;
+    gap: 6px;
+}
 .chip {
     border: 2.5px solid var(--ink);
     background: var(--soft);
     border-radius: 99px;
-    font: 800 11px "PongoNunito", ui-rounded, system-ui, sans-serif;
+    font:
+        800 11px "PongoNunito",
+        ui-rounded,
+        system-ui,
+        sans-serif;
     padding: 3px 10px;
     cursor: pointer;
     color: var(--ink);
 }
-.chip:hover { background: var(--pink2); }
-.chip.on { background: var(--pink); }
-#clearHist { margin-left: auto; }
+.chip:hover {
+    background: var(--pink2);
+}
+.chip.on {
+    background: var(--pink);
+}
+#clearHist {
+    margin-left: auto;
+}
 .lib-list {
-    list-style: none; margin: 0; padding: 0;
-    max-height: 170px; overflow-y: auto;
-    border: 2.5px solid var(--ink); border-radius: 14px; background: var(--cream);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 170px;
+    overflow-y: auto;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    background: var(--cream);
 }
 .lib-list li {
-    display: flex; align-items: center; gap: 6px;
-    padding: 6px 8px; border-bottom: 2px solid var(--soft);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--soft);
 }
-.lib-list li:last-child { border-bottom: 0; }
+.lib-list li:last-child {
+    border-bottom: 0;
+}
 .lib-title {
-    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: var(--ink);
-    font: 800 12px "PongoNunito", ui-rounded, system-ui, sans-serif;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+    font:
+        800 12px "PongoNunito",
+        ui-rounded,
+        system-ui,
+        sans-serif;
 }
-.lib-title:hover { text-decoration: underline; }
-.ibtn.lib-x { width: 22px; height: 22px; font-size: 11px; box-shadow: 0 1px 0 var(--ink); }
+.lib-title:hover {
+    text-decoration: underline;
+}
+.ibtn.lib-x {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    box-shadow: 0 1px 0 var(--ink);
+}
 .lib-empty {
-    justify-content: center; text-align: center; padding: 14px 10px;
-    font-size: 11.5px; font-weight: 800; opacity: 0.6;
+    justify-content: center;
+    text-align: center;
+    padding: 14px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    opacity: 0.6;
+}
+.stat-row {
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+}
+.stat-row b {
+    font-weight: 900;
+}
+/* Skin: màu lông / tai / má lấy từ biến CSS do file skins/*.svg đặt (xem applySkins) */
+#catCharacter > path[fill="#FFFFFF" i],
+#leftPawUp > path[fill="#FFFFFF" i],
+#leftPawDown > path[fill="#FFFFFF" i],
+#rightPawUp > path[fill="#FFFFFF" i],
+#rightPawDown > path[fill="#FFFFFF" i] {
+    fill: var(--fur, #ffffff);
+}
+#catCharacter > path[fill="#FFC2D4" i],
+#leftPawUp > ellipse[fill="#FFC2D4" i],
+#rightPawUp > ellipse[fill="#FFC2D4" i] {
+    fill: var(--ear, #ffc2d4);
+}
+#cheekLeft,
+#cheekRight {
+    fill: var(--cheek, #ffb3c6);
+}
+.lib-tabs {
+    flex-wrap: wrap;
+}
+.lib-sep {
+    justify-content: flex-start;
+    background: var(--soft);
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+}
+.skin-row {
+    cursor: pointer;
+}
+.skin-row:hover {
+    background: #fff;
+}
+.skin-row.on {
+    background: #ffe4ec;
+}
+.skin-row.locked {
+    cursor: default;
+    opacity: 0.6;
+}
+.skin-row.locked:hover {
+    background: transparent;
+}
+.skin-meta {
+    font-size: 10.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+.lib-title:disabled {
+    cursor: default;
+}
+.lib-tabs {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+.chip {
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+#clearHist {
+    margin-left: auto;
+    border: 0;
+    background: none;
+    padding: 3px 2px;
+    text-decoration: underline;
+    opacity: 0.7;
+}
+#clearHist:hover {
+    background: none;
+    opacity: 1;
 }
